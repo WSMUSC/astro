@@ -76,17 +76,24 @@ window.AstroModules.kepler = (() => {
     ctx.stroke();
     ctx.restore();
 
-    // Empty second focus marker
+    // Empty second focus marker + labels
     if (e > 0.05) {
       ctx.fillStyle = c.muted;
-      ctx.beginPath(); ctx.arc(cx - focusOffset, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - focusOffset, cy, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Focus 2 (empty)', cx - focusOffset, cy + 16);
     }
 
-    // Sun at focus
+    // Sun at Focus 1
     const sg = ctx.createRadialGradient(sunX - 3, cy - 3, 2, sunX, cy, 16);
     sg.addColorStop(0, c.sunCore); sg.addColorStop(1, c.sun);
     ctx.fillStyle = sg;
     ctx.beginPath(); ctx.arc(sunX, cy, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = 'center';
+    ctx.fillText('Focus 1 (Sun)', sunX, cy + 28);
 
     // Planet & radius vector
     const pt = posForM(meanAnomaly);
@@ -108,9 +115,10 @@ window.AstroModules.kepler = (() => {
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillStyle = c.muted;
     ctx.textAlign = 'left';
-    ctx.fillText('Aphelion (Slow)', cx - a + 4, cy + b + 20 > h - 10 ? h - 12 : cy + b + 18);
+    ctx.fillText('Blue & Gold wedges = Same time Δt → Equal Area!', 12, 20);
+    ctx.fillText('Aphelion (Slow)', cx - a + 4, h - 12);
     ctx.textAlign = 'right';
-    ctx.fillText('Perihelion (Fast)', cx + a - 4, cy + b + 20 > h - 10 ? h - 12 : cy + b + 18);
+    ctx.fillText('Perihelion (Fast)', cx + a - 4, h - 12);
 
     // Update 3rd law & sliders
     els.eccVal.textContent = `e = ${e.toFixed(2)}`;

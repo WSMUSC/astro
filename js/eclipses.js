@@ -234,6 +234,18 @@ window.AstroModules.eclipses = (() => {
       sideCtx.fill();
       sideCtx.restore();
 
+      // Flat ecliptic reference ring around Earth (makes 5.14° tilt visually unmistakable!)
+      if (tiltEnabled) {
+        sideCtx.save();
+        sideCtx.setLineDash([2, 3]);
+        sideCtx.strokeStyle = c.eclipticLine;
+        sideCtx.lineWidth = 1;
+        sideCtx.beginPath();
+        sideCtx.ellipse(ePos.x, ePos.y, mRx, mRy, 0, 0, Math.PI * 2);
+        sideCtx.stroke();
+        sideCtx.restore();
+      }
+
       // Moon back arc
       sideCtx.save();
       sideCtx.setLineDash([2.5, 3]);
@@ -514,8 +526,16 @@ window.AstroModules.eclipses = (() => {
 
     sideCtx.font = '12px system-ui, sans-serif';
     sideCtx.fillStyle = c.muted;
+    sideCtx.textAlign = 'left';
+    sideCtx.fillText('Sun', 12, h - 12);
+    sideCtx.textAlign = 'center';
+    sideCtx.fillStyle = c.fg;
+    sideCtx.fillText('Earth', earthX, cy + earthR + 18);
     sideCtx.textAlign = 'right';
-    sideCtx.fillText('Umbra (dark) / Penumbra (outer)', w - 12, cy - 26);
+    sideCtx.fillStyle = c.fg;
+    sideCtx.fillText('Umbra (total)', w - 12, cy - 6);
+    sideCtx.fillStyle = c.muted;
+    sideCtx.fillText('Penumbra (partial)', w - 12, cy - 26);
     sideCtx.fillText(tiltEnabled ? '5.14° tilt (exaggerated)' : '0° flat orbit', w - 12, h - 12);
   }
 

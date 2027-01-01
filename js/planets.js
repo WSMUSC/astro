@@ -50,8 +50,17 @@ window.AstroModules.planets = (() => {
     ctx.stroke();
     ctx.restore();
 
-    // Solar wind subtle rays from Sun
+    // Solar wind subtle rays radiating from Sun
     ctx.save();
+    ctx.strokeStyle = 'rgba(251,191,36,0.28)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 8; i++) {
+      const aRay = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(sunX + Math.cos(aRay) * 16, cy + Math.sin(aRay) * 16);
+      ctx.lineTo(sunX + Math.cos(aRay) * 32, cy + Math.sin(aRay) * 32);
+      ctx.stroke();
+    }
     const sg = ctx.createRadialGradient(sunX, cy, 3, sunX, cy, 24);
     sg.addColorStop(0, '#fef08a');
     sg.addColorStop(0.55, '#f59e0b');

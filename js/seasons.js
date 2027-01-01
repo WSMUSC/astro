@@ -3,8 +3,8 @@ window.AstroModules = window.AstroModules || {};
 window.AstroModules.seasons = (() => {
   let dayOfYear = 172; // June 21 Summer Solstice
   let playing = true;
-  let dayDemoPlaying = false;
-  let dayDemoProg = 0; // 0 -> 1.05 (1.0 = Sidereal 360°, 1.05 = Solar 361° exaggerated)
+  let dayDemoPlaying = true;
+  let dayDemoProg = 1.05; // Start showing the Sidereal -> Solar difference right away!
 
   let orbitCanvas, beamCanvas, dayCanvas, orbitCtx, beamCtx, dayCtx;
   let els = {};
@@ -138,7 +138,7 @@ window.AstroModules.seasons = (() => {
     const r = 56;
     const effTilt = (subSolarLat * Math.PI) / 180; // +23.5° in June (North leans left toward Sun)
 
-    // Parallel sunlight beams from left
+    // Parallel sunlight beams from left + highlight direct vs angled beam spread
     beamCtx.save();
     for (let yOff = -44; yOff <= 44; yOff += 22) {
       beamCtx.strokeStyle = c.ray;
@@ -148,6 +148,9 @@ window.AstroModules.seasons = (() => {
       beamCtx.lineTo(ex - Math.sqrt(Math.max(0, r * r - yOff * yOff)), ey + yOff);
       beamCtx.stroke();
     }
+    // Highlight intense direct sunlight band right at sub-solar line (ey)
+    beamCtx.fillStyle = 'rgba(251,191,36,0.16)';
+    beamCtx.fillRect(16, ey - 10, ex - r - 16, 20);
     beamCtx.restore();
 
     // Earth disc (left half sunlit, right half night)
@@ -179,13 +182,16 @@ window.AstroModules.seasons = (() => {
     beamCtx.font = 'bold 11.5px system-ui, sans-serif';
     beamCtx.textAlign = 'center';
     beamCtx.fillText('N', 0, -r - 16);
+    beamCtx.fillText('S', 0, r + 22);
     beamCtx.restore();
 
     // Labels on left
     beamCtx.font = '12px system-ui, sans-serif';
-    beamCtx.fillStyle = c.muted;
+    beamCtx.fillStyle = c.fg;
     beamCtx.textAlign = 'left';
-    beamCtx.fillText('Sunlight rays →', 14, 22);
+    beamCtx.fillText('Direct rays (hotter) →', 14, ey - 14);
+    beamCtx.fillStyle = c.muted;
+    beamCtx.fillText('Yellow dashed = Equator', 14, 22);
     beamCtx.fillStyle = '#22c55e';
     beamCtx.fillText('● 40° N (Northern Hem.)', 14, h - 14);
   }
@@ -225,11 +231,26 @@ window.AstroModules.seasons = (() => {
     const p = Math.min(1, dayDemoProg);
     const curX = e1x + (e2x - e1x) * p;
     const curY = e1y + (e2y - e1y) * p;
-    // Initial arrow points toward Sun from e1
+    // Initial arrow points toward Sun from e1 (also direction of a distant star!)
     const baseAng = Math.atan2(cy - e1y, sunX - e1x);
     const extraAng = Math.atan2(cy - e2y, sunX - e2x) - baseAng; // extra turn needed for Solar Day!
     const spinAng = baseAng - dayDemoProg * Math.PI * 2;
     const finalAng = dayDemoProg <= 1 ? spinAng : baseAng + Math.min(1, (dayDemoProg - 1) / 0.25) * extraAng;
+
+    // Parallel "Distant Star" reference line from Day 2 position (same angle as baseAng!)
+    dayCtx.save();
+    dayCtx.setLineDash([3, 4]);
+    dayCtx.strokeStyle = 'rgba(254,240,138,0.5)';
+    dayCtx.lineWidth = 1.3;
+    dayCtx.beginPath();
+    dayCtx.moveTo(e2x, e2y);
+    dayCtx.lineTo(e2x + Math.cos(baseAng) * 95, e2y + Math.sin(baseAng) * 95);
+    dayCtx.stroke();
+    dayCtx.fillStyle = '#fef08a';
+    dayCtx.font = '11.5px system-ui, sans-serif';
+    dayCtx.textAlign = 'left';
+    dayCtx.fillText('★ Same distant star', e2x + Math.cos(baseAng) * 95 - 50, e2y + Math.sin(baseAng) * 95 - 6);
+    dayCtx.restore();
 
     // Start Earth ghost
     dayCtx.save();
@@ -340,6 +361,7 @@ window.AstroModules.seasons = (() => {
     document.querySelectorAll('[data-se-day]').forEach((btn) => {
       btn.addEventListener('click', () => { playing = false; els.togglePlay.textContent = 'Play'; dayOfYear = Number(btn.dataset.seDay); render(); });
     });
+    els.daySimToggle.textContent = dayDemoPlaying ? 'Pause Day Demo' : 'Play Day Demo';
     els.daySimToggle.addEventListener('click', () => {
       dayDemoPlaying = !dayDemoPlaying;
       els.daySimToggle.textContent = dayDemoPlaying ? 'Pause Day Demo' : 'Play Day Demo';

@@ -448,6 +448,21 @@
         <div id="pl-grid" class="planet-grid"></div>
         <div id="pl-detail" class="planet-detail"></div>
       </article>
+
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Terrestrial vs. Jovian</h3>
+          <p><strong>Terrestrial (Mercury–Mars):</strong> small, rocky/metal, high density (~5× water), slower spin, thin/no atmosphere, few moons, no rings.<br/><strong>Jovian (Jupiter–Neptune):</strong> huge, gas/ice + rocky core, low density (~1.5× water), faster spin, very thick H/He/CH₄/NH₃ atmosphere, many moons &amp; rings.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Famous Comet Missions</h3>
+          <p><strong>Shoemaker-Levy 9:</strong> hit Jupiter (1994). <strong>Deep Impact:</strong> hit comet Tempel 1 (2005). <strong>Stardust:</strong> brought comet sample to Earth (2006). <strong>Rosetta &amp; Philae:</strong> orbiter &amp; lander at comet 67P.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Active Volcanism &amp; Key Moons</h3>
+          <p><strong>Active volcanism:</strong> Earth, Io (Jupiter — tidal flexing), Triton (Neptune — retrograde, likely captured). <strong>Titan</strong> (Saturn) is bigger than Mercury with a dense atmosphere. <strong>Ganymede</strong> is Jupiter's largest moon.</p>
+        </article>
+      </div>
     </section>
 
     <!-- TAB 6: ACTIVE RECALL FLASHCARDS & QUIZ (Ch. 22 & 23) -->
@@ -470,17 +485,21 @@
       <!-- Flashcard View -->
       <div id="qz-flashView" class="card panel flash-container">
         <div class="panel-head">
-          <span id="qz-flashCounter" class="mono muted">Card 1 / 24</span>
+          <div class="inline-meta">
+            <span id="qz-flashCounter" class="mono muted">Card 1 / 32</span>
+            <span id="qz-masteredBadge" class="badge">Mastered: 0</span>
+          </div>
           <span id="qz-flashCat" class="badge">22.1 Early Astronomy</span>
         </div>
         <div id="qz-cardBox" class="flashcard" tabindex="0" role="button" aria-label="Flip flashcard">
           <div id="qz-cardFront" class="flash-face"></div>
           <div id="qz-cardBack" class="flash-face flash-back hidden"></div>
-          <span id="qz-flipHint" class="flash-hint">Click or press Space to reveal answer</span>
+          <span id="qz-flipHint" class="flash-hint">Click or press Space to reveal answer (← / → to navigate)</span>
         </div>
         <div class="flash-actions">
           <button id="qz-prev" type="button" class="btn btn-secondary">← Previous</button>
           <button id="qz-reveal" type="button" class="btn btn-primary">Reveal Answer</button>
+          <button id="qz-gotIt" type="button" class="btn btn-chip">Got It ✓</button>
           <button id="qz-shuffle" type="button" class="btn btn-chip">Shuffle</button>
           <button id="qz-next" type="button" class="btn btn-secondary">Next →</button>
         </div>

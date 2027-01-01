@@ -95,44 +95,63 @@ window.AstroModules.retrograde = (() => {
       els.statusBadge.style.borderColor = isRetro ? 'var(--warning)' : 'var(--border-strong)';
       els.statusBadge.style.color = isRetro ? 'var(--warning)' : 'var(--muted)';
 
-      // Draw starfield projection on right canvas
-      // Unwrap ecliptic longitude to horizontal position across star strip
-      const lon = ((-sightAng % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      const latWave = Math.sin(aMars * 1.0) * 18; // slight orbital inclination so loop is visibly an S-loop!
-      const px = (lon / (Math.PI * 2)) * (vw - 40) + 20;
-      const py = vh * 0.5 + latWave * (isRetro ? -1.4 : 1);
-
-      if (trail.length === 0 || Math.hypot(px - trail[trail.length - 1].x, py - trail[trail.length - 1].y) > 2.5) {
-        if (trail.length > 0 && Math.abs(px - trail[trail.length - 1].x) > vw * 0.5) trail.push(null);
-        trail.push({ x: px, y: py, retro: isRetro });
-        if (trail.length > 260) trail.shift();
+      // Draw zoomed starfield projection on right canvas so the Retrograde S-loop is HUGE and unmistakable!
+      // Track continuous unwrapped ecliptic longitude relative to a 100° sliding window
+      const lon = -sightAng; // increases as Mars moves forward (prograde), decreases during retrograde
+      if (trail.length === 0) {
+        trail.push({ lon, rawY: 0, retro: isRetro });
+      } else {
+        const prev = trail[trail.length - 1];
+        let diff = lon - prev.lon;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const nextLon = prev.lon + diff;
+        if (Math.abs(diff) > 0.012) {
+          // Slight vertical wave so the backward loop opens into a clear S-shape
+          const rawY = Math.sin(aMars * 2.2) * 34;
+          trail.push({ lon: nextLon, rawY, retro: isRetro });
+          if (trail.length > 220) trail.shift();
+        }
       }
 
-      // Background grid stars
-      viewCtx.fillStyle = 'rgba(226,232,240,0.45)';
-      for (let i = 0; i < 45; i++) {
-        const sx = ((Math.sin(i * 41.7) * 43758) % 1 + 1) % 1 * vw;
-        const sy = ((Math.sin(i * 91.3) * 15731) % 1 + 1) % 1 * vh;
-        viewCtx.beginPath(); viewCtx.arc(sx, sy, 1, 0, Math.PI * 2); viewCtx.fill();
+      const latest = trail[trail.length - 1];
+      const windowSpan = 1.65; // ~95 degrees wide -> makes the ~18° retrograde loop ~85px wide!
+      const centerLon = latest.lon;
+      const toScreenX = (l) => vw * 0.55 + ((l - centerLon) / windowSpan) * (vw - 40);
+
+      // Background scrolling stars tied to ecliptic longitude so you SEE Mars reversing past fixed stars!
+      viewCtx.fillStyle = 'rgba(226,232,240,0.55)';
+      for (let i = 0; i < 48; i++) {
+        const starLon = (i / 48) * Math.PI * 8;
+        let rel = ((starLon - centerLon + Math.PI * 4) % (Math.PI * 2)) - Math.PI;
+        const sx = vw * 0.55 + (rel / windowSpan) * (vw - 40);
+        if (sx < 0 || sx > vw) continue;
+        const sy = (((Math.sin(i * 91.3) * 15731) % 1) + 1) % 1 * (vh - 40) + 16;
+        viewCtx.beginPath(); viewCtx.arc(sx, sy, (i % 3 === 0 ? 1.5 : 1), 0, Math.PI * 2); viewCtx.fill();
       }
 
-      // Trail segments
+      // Draw zoomed trail
       for (let i = 1; i < trail.length; i++) {
         const a = trail[i - 1];
         const b = trail[i];
-        if (!a || !b) continue;
-        viewCtx.strokeStyle = b.retro ? '#f59e0b' : '#ef4444';
-        viewCtx.lineWidth = b.retro ? 3 : 2;
-        viewCtx.beginPath(); viewCtx.moveTo(a.x, a.y); viewCtx.lineTo(b.x, b.y); viewCtx.stroke();
+        const ax = toScreenX(a.lon), ay = vh * 0.48 + a.rawY;
+        const bx = toScreenX(b.lon), by = vh * 0.48 + b.rawY;
+        if ((ax < -20 && bx < -20) || (ax > vw + 20 && bx > vw + 20)) continue;
+        viewCtx.strokeStyle = b.retro ? '#fbbf24' : '#ef4444';
+        viewCtx.lineWidth = b.retro ? 3.5 : 2;
+        viewCtx.beginPath(); viewCtx.moveTo(ax, ay); viewCtx.lineTo(bx, by); viewCtx.stroke();
       }
 
       // Current Mars dot
+      const px = toScreenX(latest.lon);
+      const py = vh * 0.48 + latest.rawY;
       viewCtx.fillStyle = isRetro ? '#fbbf24' : '#ef4444';
-      viewCtx.beginPath(); viewCtx.arc(px, py, 6, 0, Math.PI * 2); viewCtx.fill();
+      viewCtx.beginPath(); viewCtx.arc(px, py, 6.5, 0, Math.PI * 2); viewCtx.fill();
 
       viewCtx.font = '12px system-ui, sans-serif';
-      viewCtx.fillStyle = '#94a3b8';
-      viewCtx.fillText('← West (Retrograde = Gold)     East (Forward = Red) →', 12, vh - 12);
+      viewCtx.fillStyle = isRetro ? '#fbbf24' : '#94a3b8';
+      viewCtx.textAlign = 'left';
+      viewCtx.fillText(isRetro ? '← EARTH OVERTAKING: Mars loops BACKWARDS (Gold)!' : 'Red = Forward (East) →   •   Gold = Retrograde Loop ←', 12, vh - 12);
     } else {
       // Phases of Venus mode (Galileo's proof!)
       const rVenus = Math.min(ow, oh) * 0.22;
@@ -203,9 +222,9 @@ window.AstroModules.retrograde = (() => {
       viewCtx.restore();
 
       viewCtx.font = '12px system-ui, sans-serif';
-      viewCtx.fillStyle = '#cbd5e1';
+      viewCtx.fillStyle = illum > 55 ? '#fbbf24' : '#cbd5e1';
       viewCtx.textAlign = 'center';
-      viewCtx.fillText(illum > 70 ? 'Small & nearly Full (far side of Sun)' : illum < 30 ? 'Large Crescent (close to Earth)' : 'Quarter / Gibbous Venus', vcx, vh - 14);
+      viewCtx.fillText(illum > 55 ? 'Gibbous/Full (far side of Sun — impossible in Geocentric model!)' : illum < 30 ? 'Large Crescent (close to Earth)' : 'Quarter Venus', vcx, vh - 14);
     }
 
     orbitCtx.font = '12px system-ui, sans-serif';

@@ -48,6 +48,7 @@ window.AstroModules.quiz = (() => {
   let deck = [...CARDS];
   let idx = 0;
   let revealed = false;
+  const mastered = new Set();
 
   // Quiz state
   let quizSet = [];
@@ -79,8 +80,12 @@ window.AstroModules.quiz = (() => {
     els.cardFront.textContent = card.q;
     els.cardBack.textContent = card.a;
     els.cardBack.classList.toggle('hidden', !revealed);
-    els.flipHint.textContent = revealed ? 'Click to hide answer' : 'Click or press Space to reveal answer';
+    els.flipHint.textContent = revealed ? 'Click to hide answer' : 'Click or press Space to reveal answer (← / → to navigate)';
     els.reveal.textContent = revealed ? 'Hide Answer' : 'Reveal Answer';
+    const isMastered = mastered.has(card.q);
+    els.gotIt.textContent = isMastered ? 'Mastered ✓' : 'Got It ✓';
+    els.gotIt.classList.toggle('active-chip', isMastered);
+    els.masteredBadge.textContent = `Mastered: ${mastered.size} / ${CARDS.length}`;
   }
 
   function startQuiz() {
@@ -157,6 +162,7 @@ window.AstroModules.quiz = (() => {
       flashView: document.getElementById('qz-flashView'),
       quizView: document.getElementById('qz-quizView'),
       flashCounter: document.getElementById('qz-flashCounter'),
+      masteredBadge: document.getElementById('qz-masteredBadge'),
       flashCat: document.getElementById('qz-flashCat'),
       cardBox: document.getElementById('qz-cardBox'),
       cardFront: document.getElementById('qz-cardFront'),
@@ -165,6 +171,7 @@ window.AstroModules.quiz = (() => {
       prev: document.getElementById('qz-prev'),
       next: document.getElementById('qz-next'),
       reveal: document.getElementById('qz-reveal'),
+      gotIt: document.getElementById('qz-gotIt'),
       shuffle: document.getElementById('qz-shuffle'),
       quizProgress: document.getElementById('qz-quizProgress'),
       quizScore: document.getElementById('qz-quizScore'),
@@ -194,9 +201,26 @@ window.AstroModules.quiz = (() => {
     els.cardBox.addEventListener('click', toggleReveal);
     els.cardBox.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); toggleReveal(); } });
     els.reveal.addEventListener('click', toggleReveal);
+    els.gotIt.addEventListener('click', () => {
+      const card = deck[idx % deck.length];
+      if (mastered.has(card.q)) mastered.delete(card.q);
+      else {
+        mastered.add(card.q);
+        idx = (idx + 1) % deck.length;
+        revealed = false;
+      }
+      renderFlash();
+    });
     els.prev.addEventListener('click', () => { idx = (idx - 1 + deck.length) % deck.length; revealed = false; renderFlash(); });
     els.next.addEventListener('click', () => { idx = (idx + 1) % deck.length; revealed = false; renderFlash(); });
     els.shuffle.addEventListener('click', () => { deck = shuffleArr(filteredCards()); idx = 0; revealed = false; renderFlash(); });
+
+    document.addEventListener('keydown', (e) => {
+      const quizPanel = document.getElementById('tab-quiz');
+      if (!quizPanel || !quizPanel.classList.contains('active') || mode !== 'flash') return;
+      if (e.code === 'ArrowRight') { idx = (idx + 1) % deck.length; revealed = false; renderFlash(); }
+      else if (e.code === 'ArrowLeft') { idx = (idx - 1 + deck.length) % deck.length; revealed = false; renderFlash(); }
+    });
 
     els.nextQ.addEventListener('click', () => { qIdx++; renderQuizQuestion(); });
     els.restartQ.addEventListener('click', startQuiz);
