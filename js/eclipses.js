@@ -803,9 +803,11 @@ window.AstroModules.eclipses = (() => {
     els.eclipseBadge.style.borderColor = st.eclipseType !== 'none' ? 'var(--warning)' : 'var(--border-strong)';
     els.eclipseBadge.style.color = st.eclipseType !== 'none' ? 'var(--warning)' : 'var(--muted)';
 
-    els.phaseStrip.querySelectorAll('.phase-card').forEach((card) => {
-      card.classList.toggle('active', Number(card.dataset.phaseId) === st.phaseIdx);
-    });
+    if (els.phaseStrip) {
+      els.phaseStrip.querySelectorAll('.phase-card').forEach((card) => {
+        card.classList.toggle('active', Number(card.dataset.phaseId) === st.phaseIdx);
+      });
+    }
   }
 
   function resize() {
@@ -869,13 +871,13 @@ window.AstroModules.eclipses = (() => {
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
     els.toggleTilt.addEventListener('click', () => { tiltEnabled = !tiltEnabled; els.toggleTilt.textContent = tiltEnabled ? 'Orbit Tilt: 5.14° (Real)' : 'Orbit Tilt: 0° (Flat)'; render(); });
-    els.toggleSync.addEventListener('click', () => { syncMarker = !syncMarker; els.toggleSync.textContent = syncMarker ? 'Near-Side Marker: On' : 'Near-Side Marker: Off'; render(); });
+    if (els.toggleSync) els.toggleSync.addEventListener('click', () => { syncMarker = !syncMarker; els.toggleSync.textContent = syncMarker ? 'Near-Side Marker: On' : 'Near-Side Marker: Off'; render(); });
     els.toggleSideMode.addEventListener('click', () => { sideViewMode = sideViewMode === 'orbit3d' ? 'follow' : 'orbit3d'; els.toggleSideMode.textContent = sideViewMode === 'orbit3d' ? 'View: Shadow Close-Up' : 'View: 3D Sun Orbit'; render(); });
     els.toggleHemi.addEventListener('click', () => {
       southernHemi = !southernHemi;
       els.toggleHemi.textContent = southernHemi ? 'S. Hem' : 'N. Hem';
-      els.hemiLegend.textContent = southernHemi ? 'Waxing = growing (lit on left in S. Hemisphere) • Waning = shrinking (lit on right)' : 'Waxing = growing (lit on right in N. Hemisphere) • Waning = shrinking (lit on left)';
-      buildPhaseStrip();
+      if (els.hemiLegend) els.hemiLegend.textContent = southernHemi ? 'Waxing = growing (lit on left in S. Hemisphere) • Waning = shrinking (lit on right)' : 'Waxing = growing (lit on right in N. Hemisphere) • Waning = shrinking (lit on left)';
+      if (els.phaseStrip) buildPhaseStrip();
       render();
     });
 
@@ -915,7 +917,7 @@ window.AstroModules.eclipses = (() => {
     topCanvas.addEventListener('pointerup', () => { draggingTop = false; });
     topCanvas.addEventListener('pointercancel', () => { draggingTop = false; });
 
-    buildPhaseStrip();
+    if (els.phaseStrip) buildPhaseStrip();
   }
 
   return { init, resize, tick, render };

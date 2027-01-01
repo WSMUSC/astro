@@ -1,6 +1,6 @@
 (() => {
   const modules = window.AstroModules || {};
-  let activeTab = 'eclipses';
+  let activeTab = 'moonphases';
   let lastTime = performance.now();
 
   const tabBtns = document.querySelectorAll('.tab-btn');
@@ -51,6 +51,6 @@
   }
 
   // Initial resize for default tab
-  switchTab('eclipses');
+  switchTab('moonphases');
   requestAnimationFrame(loop);
 })();

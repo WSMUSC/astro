@@ -31,29 +31,116 @@
       </div>
 
       <nav class="tab-bar" role="tablist" aria-label="Astronomy modules">
-        <button class="tab-btn active" data-tab="eclipses" role="tab" aria-selected="true">1. Eclipses &amp; Moon</button>
-        <button class="tab-btn" data-tab="seasons" role="tab" aria-selected="false">2. Seasons &amp; Days</button>
-        <button class="tab-btn" data-tab="retrograde" role="tab" aria-selected="false">3. Retrograde &amp; Venus</button>
-        <button class="tab-btn" data-tab="kepler" role="tab" aria-selected="false">4. Kepler &amp; Gravity</button>
-        <button class="tab-btn" data-tab="planets" role="tab" aria-selected="false">5. Planets &amp; Comets</button>
-        <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">6. Study &amp; Quiz</button>
+        <button class="tab-btn active" data-tab="moonphases" role="tab" aria-selected="true">1. Moon Phases</button>
+        <button class="tab-btn" data-tab="eclipses" role="tab" aria-selected="false">2. Eclipses</button>
+        <button class="tab-btn" data-tab="seasons" role="tab" aria-selected="false">3. Seasons</button>
+        <button class="tab-btn" data-tab="days" role="tab" aria-selected="false">4. Solar &amp; Sidereal</button>
+        <button class="tab-btn" data-tab="retrograde" role="tab" aria-selected="false">5. Retrograde &amp; Venus</button>
+        <button class="tab-btn" data-tab="kepler" role="tab" aria-selected="false">6. Kepler &amp; Gravity</button>
+        <button class="tab-btn" data-tab="planets" role="tab" aria-selected="false">7. Planets &amp; Comets</button>
+        <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">8. Study &amp; Quiz</button>
       </nav>
     </header>
 
-    <!-- TAB 1: ECLIPSES & MOON PHASES (Ch. 22.2–22.3) -->
-    <section id="tab-eclipses" class="tab-panel active">
+    <!-- TAB 1: MOON PHASES & SYNCHRONOUS ROTATION (Ch. 22.2–22.3) -->
+    <section id="tab-moonphases" class="tab-panel active">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="mp-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button id="mp-toggleSync" type="button" class="btn btn-secondary">Spin: Synchronous (Real 27⅓ d)</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="preset-label">Drag the Moon in the orbit or click any of the 8 phases below</span>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Top-Down Orbit: Half the Moon Is Always Sunlit</h2>
+              <p class="panel-sub">Sunlight arrives from the right (matching your study sheet). Phases depend on how much of the lit half faces Earth.</p>
+            </div>
+            <span id="mp-dayVal" class="mono muted">Day 3.7 / 29.5</span>
+          </div>
+          <div id="mp-orbitWrap" class="canvas-wrap">
+            <canvas id="mp-orbitCanvas" class="draggable" style="height: 310px;"></canvas>
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="mp-slider">Scrub Lunar Cycle (Synodic Month = 29½ days)</label>
+              <span id="mp-illumVal" class="mono muted">15% lit</span>
+            </div>
+            <input id="mp-slider" type="range" min="0" max="29.53" step="0.05" value="3.7" />
+          </div>
+        </article>
+
+        <aside class="right-col">
+          <article class="card panel sky-panel">
+            <div class="panel-head">
+              <h2>View from Earth</h2>
+              <button id="mp-toggleHemi" type="button" class="btn btn-mini">N. Hem</button>
+            </div>
+            <div id="mp-skyWrap" class="canvas-wrap">
+              <canvas id="mp-skyCanvas" style="height: 220px;"></canvas>
+            </div>
+            <div class="phase-info">
+              <div id="mp-title" class="phase-title">2. Waxing Crescent</div>
+              <p id="mp-desc" class="phase-desc"></p>
+              <div class="decoder-grid">
+                <div class="decoder-box">
+                  <span class="decoder-label">Direction</span>
+                  <strong id="mp-waxTag" class="decoder-val">Waxing</strong>
+                  <span id="mp-waxHint" class="decoder-hint">Growing (right lit)</span>
+                </div>
+                <div class="decoder-box">
+                  <span class="decoder-label">Shape</span>
+                  <strong id="mp-shapeTag" class="decoder-val">Crescent</strong>
+                  <span id="mp-shapeHint" class="decoder-hint">Less than half lit</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </aside>
+      </div>
+
+      <div class="card panel">
+        <div class="panel-head">
+          <h2>The 8 Lunar Phases — Click Any Phase to Jump</h2>
+          <span id="mp-hemiLegend" class="panel-sub">Waxing = growing (lit on right in N. Hemisphere) • Waning = shrinking (lit on left)</span>
+        </div>
+        <div id="mp-strip" class="phase-strip"></div>
+      </div>
+
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Why Always the Same Side?</h3>
+          <p>The Moon spins on its axis and orbits Earth in the exact same time: <strong>27⅓ days</strong>. Try toggling <em>Spin: None (Hypothetical)</em> above to see how we'd otherwise see all sides!</p>
+        </article>
+        <article class="card guide-card">
+          <h3>The Moon's Surface</h3>
+          <p><strong>Highlands:</strong> light, heavily cratered, oldest. <strong>Maria:</strong> dark, smooth basalt lava, younger (with long <strong>rilles</strong>). <strong>Craters &amp; Rays:</strong> impacts; more craters = older surface. <strong>Regolith:</strong> grey dust &amp; broken rock.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Origin &amp; Apollo Seismometers</h3>
+          <p>A <strong>Mars-sized body</strong> struck Earth; debris orbited and joined to form the Moon. Apollo astronauts crashed used rocket stages into the Moon while <strong>seismometers</strong> mapped its interior.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: ECLIPSES (Ch. 22.2) -->
+    <section id="tab-eclipses" class="tab-panel">
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="ec-togglePlay" type="button" class="btn btn-primary">Pause</button>
           <button id="ec-toggleTilt" type="button" class="btn btn-secondary">Orbit Tilt: 5.14° (Real)</button>
-          <button id="ec-toggleSync" type="button" class="btn btn-chip" title="Show marker on Moon's near side to demonstrate synchronous rotation (27⅓ days)">Near-Side Marker: On</button>
         </div>
         <div class="toolbar-group">
           <span class="preset-label">Scenarios:</span>
-          <button data-ec-preset="solar" type="button" class="btn btn-chip">Solar Eclipse</button>
-          <button data-ec-preset="lunar" type="button" class="btn btn-chip">Lunar Eclipse</button>
-          <button data-ec-preset="new-miss" type="button" class="btn btn-chip">New Moon (Miss)</button>
-          <button data-ec-preset="full-miss" type="button" class="btn btn-chip">Full Moon (Miss)</button>
+          <button data-ec-preset="solar" type="button" class="btn btn-chip">Solar Eclipse (At Node)</button>
+          <button data-ec-preset="lunar" type="button" class="btn btn-chip">Lunar Eclipse (At Node)</button>
+          <button data-ec-preset="new-miss" type="button" class="btn btn-chip">Normal New Moon (Miss)</button>
+          <button data-ec-preset="full-miss" type="button" class="btn btn-chip">Normal Full Moon (Miss)</button>
         </div>
       </div>
 
@@ -63,7 +150,7 @@
             <div class="panel-head">
               <div>
                 <h2>3D Side View: Sun, Earth &amp; Moon Orbit</h2>
-                <p class="panel-sub">Earth orbits the Sun while the Moon orbits on its 5.14° tilted plane. Eclipses only happen when shadows align.</p>
+                <p class="panel-sub">Earth orbits the Sun while the Moon orbits on its 5.14° tilted plane. Switch to Shadow Close-Up to inspect Umbra &amp; Penumbra.</p>
               </div>
               <div class="inline-meta">
                 <button id="ec-toggleSideMode" type="button" class="btn btn-mini">View: Shadow Close-Up</button>
@@ -79,7 +166,7 @@
             <div class="panel-head">
               <div>
                 <h2>Top-Down View: Eclipse Seasons &amp; Line of Nodes</h2>
-                <p class="panel-sub">Drag to scrub orbit. Notice the red dot on the Moon always faces Earth (synchronous rotation: 27⅓ d).</p>
+                <p class="panel-sub">Drag to scrub orbit. Eclipses only occur twice a year when the gold Line of Nodes points toward the Sun.</p>
               </div>
               <span id="ec-seasonBadge" class="mono muted">Eclipse Season</span>
             </div>
@@ -92,7 +179,7 @@
         <aside class="right-col">
           <article class="card panel sky-panel">
             <div class="panel-head">
-              <h2>View from Earth</h2>
+              <h2>Eclipse View from Earth</h2>
               <div class="inline-meta">
                 <span id="ec-illumReadout" class="mono muted">0% lit</span>
                 <button id="ec-toggleHemi" type="button" class="btn btn-mini">N. Hem</button>
@@ -122,14 +209,14 @@
           <article class="card panel controls-panel">
             <div class="slider-group">
               <div class="slider-row">
-                <label for="ec-lunarSlider">Synodic Month (Phases)</label>
+                <label for="ec-lunarSlider">Moon Orbit (Alignment)</label>
                 <span id="ec-lunarDayVal" class="mono muted">Day 0.0 / 29.5</span>
               </div>
               <input id="ec-lunarSlider" type="range" min="0" max="29.53" step="0.05" value="0" />
             </div>
             <div class="slider-group">
               <div class="slider-row">
-                <label for="ec-yearSlider">Earth Orbit (Season / Nodes)</label>
+                <label for="ec-yearSlider">Earth Orbit (Eclipse Seasons)</label>
                 <span id="ec-yearDayVal" class="mono muted">Day 0 / 365</span>
               </div>
               <input id="ec-yearSlider" type="range" min="0" max="365.25" step="0.5" value="0" />
@@ -145,31 +232,23 @@
         </aside>
       </div>
 
-      <div class="card panel">
-        <div class="panel-head">
-          <h2>The 8 Lunar Phases — Click Any Phase to Jump</h2>
-          <span id="ec-hemiLegend" class="panel-sub">Waxing = growing (lit on right in N. Hemisphere) • Waning = shrinking (lit on left)</span>
-        </div>
-        <div id="ec-phaseStrip" class="phase-strip"></div>
-      </div>
-
       <div class="guide-grid">
         <article class="card guide-card">
+          <h3>Solar Eclipse (New Moon)</h3>
+          <p>The Moon passes directly between the Sun and Earth, casting its shadow onto Earth. Only happens when New Moon aligns with a node.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Lunar Eclipse (Full Moon)</h3>
+          <p>Earth passes between the Sun and the Moon, so the Moon enters Earth's shadow and glows coppery red ("Blood Moon").</p>
+        </article>
+        <article class="card guide-card">
           <h3>Umbra vs. Penumbra</h3>
-          <p>During an eclipse, the <strong>umbra</strong> is the dark inner shadow cone (causes a <strong>total</strong> eclipse). The <strong>penumbra</strong> is the lighter outer shadow (causes a <strong>partial</strong> eclipse).</p>
-        </article>
-        <article class="card guide-card">
-          <h3>Why Always the Same Side?</h3>
-          <p>The Moon rotates on its axis and revolves around Earth in the exact same time: <strong>27⅓ days</strong> (one sidereal month). Watch the red dot on the Moon in the Top-Down View!</p>
-        </article>
-        <article class="card guide-card">
-          <h3>Moon's Surface &amp; Formation</h3>
-          <p>Formed when a <strong>Mars-sized body</strong> hit Earth. <strong>Highlands</strong> = light, heavily cratered, oldest; <strong>Maria</strong> = dark smooth basalt lava, younger; <strong>Regolith</strong> = grey dust &amp; broken rock.</p>
+          <p><strong>Umbra</strong> = dark inner shadow cone (<strong>total</strong> eclipse). <strong>Penumbra</strong> = lighter outer shadow (<strong>partial</strong> eclipse). Because of the <strong>5.14° tilt</strong>, shadows usually miss!</p>
         </article>
       </div>
     </section>
 
-    <!-- TAB 2: SEASONS & SOLAR VS SIDEREAL (Ch. 22.2) -->
+    <!-- TAB 3: SEASONS (Ch. 22.2) -->
     <section id="tab-seasons" class="tab-panel">
       <div class="card toolbar">
         <div class="toolbar-group">
@@ -188,8 +267,8 @@
         <article class="card panel">
           <div class="panel-head">
             <div>
-              <h2>Earth's 23.5° Axial Tilt Around the Sun</h2>
-              <p class="panel-sub">Earth's axis stays tilted 23.5° toward Polaris all year. Seasons come from tilt—NOT distance!</p>
+              <h2>Earth's Tilted Axis Around the Sun</h2>
+              <p class="panel-sub">Earth's axis stays pointed in the same direction all year. Seasons come from tilt—NOT distance!</p>
             </div>
             <span id="se-dateBadge" class="badge">Jun 21</span>
           </div>
@@ -208,41 +287,109 @@
         <article class="card panel">
           <div class="panel-head">
             <div>
-              <h2>Sunlight Angle &amp; Concentration</h2>
-              <p class="panel-sub">Direct overhead sunlight concentrates energy into a small area (hot); angled rays spread out (cold).</p>
+              <h2>Sunlight Angle &amp; Axial Tilt Lab</h2>
+              <p class="panel-sub">Try dragging Axial Tilt to 0°—without tilt, there are no seasons at all!</p>
             </div>
             <span id="se-seasonTag" class="mono muted">N. Summer</span>
           </div>
           <div id="se-beamWrap" class="canvas-wrap">
-            <canvas id="se-beamCanvas" style="height: 200px;"></canvas>
+            <canvas id="se-beamCanvas" style="height: 225px;"></canvas>
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="se-tiltSlider">Axial Tilt (Experiment: 0°–45°)</label>
+              <div class="inline-meta">
+                <span id="se-tiltVal" class="mono muted">23.5°</span>
+                <button id="se-resetTilt" type="button" class="btn btn-mini">Reset 23.5°</button>
+              </div>
+            </div>
+            <input id="se-tiltSlider" type="range" min="0" max="45" step="0.5" value="23.5" />
           </div>
           <div class="decoder-grid">
             <div class="decoder-box">
-              <span class="decoder-label">Sun Overhead At</span>
+              <span class="decoder-label">Sun Overhead &amp; Daylight</span>
               <strong id="se-overheadVal" class="decoder-val">23.5° N</strong>
-              <span id="se-daylightVal" class="decoder-hint">Longest day (N. Hem)</span>
+              <span id="se-daylightVal" class="decoder-hint">40° N: 15.0 h • 40° S: 9.0 h</span>
             </div>
             <div class="decoder-box">
               <span class="decoder-label">Distance to Sun</span>
               <strong id="se-distVal" class="decoder-val">1.016 AU</strong>
-              <span id="se-distHint" class="decoder-hint">Near Aphelion (July)</span>
+              <span id="se-distHint" class="decoder-hint">Near Aphelion (Jul!)</span>
             </div>
           </div>
         </article>
       </div>
 
-      <article class="card panel">
-        <div class="panel-head">
-          <div>
-            <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
-            <p class="panel-sub">Because Earth moves ~1° along its orbit each day, it must spin ~1° extra (~4 minutes) for the Sun to return to noon.</p>
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Solstices (Jun 21–22 &amp; Dec 21–22)</h3>
+          <p><strong>Summer Solstice (Jun 21–22):</strong> Sun overhead at <strong>23.5° N</strong>, longest day in N. Hemisphere. <strong>Winter Solstice (Dec 21–22):</strong> overhead at <strong>23.5° S</strong>, shortest day in N. Hemisphere.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Equinoxes (Mar 21 &amp; Sep 22–23)</h3>
+          <p>The Sun is directly overhead at the <strong>Equator (0°)</strong>, giving roughly <strong>12 hours of daylight everywhere</strong> on Earth.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Perihelion vs. Aphelion</h3>
+          <p>Earth is actually <strong>closest to the Sun in January (Perihelion)</strong> and <strong>farthest in July (Aphelion)</strong>—proving distance is NOT what causes our seasons!</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: SOLAR VS SIDEREAL DAY & MONTH (Ch. 22.2) -->
+    <section id="tab-days" class="tab-panel">
+      <div class="two-col-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
+              <p class="panel-sub">Earth moves ~1° along its orbit each day, so after one 360° spin (Sidereal), it must spin ~1° extra (~4 min) to face the Sun again (Solar).</p>
+            </div>
+            <div class="inline-meta">
+              <button id="dy-dayPlay" type="button" class="btn btn-mini">Pause</button>
+              <button id="dy-daySidereal" type="button" class="btn btn-mini">Sidereal (360°)</button>
+              <button id="dy-daySolar" type="button" class="btn btn-mini">Solar (Noon)</button>
+            </div>
           </div>
-          <button id="se-daySimToggle" type="button" class="btn btn-mini">Play Day Demo</button>
-        </div>
-        <div id="se-dayWrap" class="canvas-wrap">
-          <canvas id="se-dayCanvas" style="height: 175px;"></canvas>
-        </div>
-      </article>
+          <div id="dy-dayWrap" class="canvas-wrap">
+            <canvas id="dy-dayCanvas" style="height: 235px;"></canvas>
+          </div>
+          <div id="dy-dayStatus" class="quiz-feedback"></div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Synodic Month (29½ d) vs. Sidereal Month (27⅓ d)</h2>
+              <p class="panel-sub">Exact same geometry! After one true 360° orbit (Sidereal), Earth has moved along its orbit, so the Moon needs ~2.2 extra days to reach New Moon again.</p>
+            </div>
+            <div class="inline-meta">
+              <button id="dy-monthPlay" type="button" class="btn btn-mini">Pause</button>
+              <button id="dy-monthSidereal" type="button" class="btn btn-mini">Sidereal (27⅓ d)</button>
+              <button id="dy-monthSynodic" type="button" class="btn btn-mini">Synodic (29½ d)</button>
+            </div>
+          </div>
+          <div id="dy-monthWrap" class="canvas-wrap">
+            <canvas id="dy-monthCanvas" style="height: 235px;"></canvas>
+          </div>
+          <div id="dy-monthStatus" class="quiz-feedback"></div>
+        </article>
+      </div>
+
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Rotation vs. Revolution vs. Precession</h3>
+          <p><strong>Rotation:</strong> spinning on an axis (causes day &amp; night). <strong>Revolution:</strong> orbiting another body (Earth's year). <strong>Precession:</strong> slow 26,000-year wobble of Earth's axis.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Perihelion/Aphelion vs. Perigee/Apogee</h3>
+          <p><strong>Helio = Sun:</strong> Perihelion (closest, Jan) &amp; Aphelion (farthest, Jul). <strong>Geo = Earth:</strong> Perigee (Moon closest to Earth) &amp; Apogee (Moon farthest from Earth).</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Why Both Solar &amp; Synodic Are Longer</h3>
+          <p>Because Earth revolves around the Sun in the <strong>same direction</strong> (counter-clockwise) as Earth spins and the Moon orbits, catching back up to the Sun always takes a little extra turn!</p>
+        </article>
+      </div>
     </section>
 
     <!-- TAB 3: RETROGRADE MOTION & PHASES OF VENUS (Ch. 22.1) -->
@@ -527,8 +674,10 @@
     </footer>
   </div>
 
+  <script src="js/moonphases.js"></script>
   <script src="js/eclipses.js"></script>
   <script src="js/seasons.js"></script>
+  <script src="js/days.js"></script>
   <script src="js/retrograde.js"></script>
   <script src="js/kepler.js"></script>
   <script src="js/planets.js"></script>
