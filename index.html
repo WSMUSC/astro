@@ -293,7 +293,7 @@
             <span id="se-seasonTag" class="mono muted">N. Summer</span>
           </div>
           <div id="se-beamWrap" class="canvas-wrap">
-            <canvas id="se-beamCanvas" style="height: 225px;"></canvas>
+            <canvas id="se-beamCanvas" style="height: 235px;"></canvas>
           </div>
           <div class="slider-group">
             <div class="slider-row">
@@ -343,17 +343,19 @@
           <div class="panel-head">
             <div>
               <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
-              <p class="panel-sub">Earth moves ~1° along its orbit each day, so after one 360° spin (Sidereal), it must spin ~1° extra (~4 min) to face the Sun again (Solar).</p>
+              <p class="panel-sub">Step through 1 → 2 → 3 to see the orange +1° extra rotation Earth needs after a 360° spin.</p>
             </div>
             <div class="inline-meta">
               <button id="dy-dayPlay" type="button" class="btn btn-mini">Pause</button>
-              <button id="dy-daySidereal" type="button" class="btn btn-mini">Sidereal (360°)</button>
-              <button id="dy-daySolar" type="button" class="btn btn-mini">Solar (Noon)</button>
+              <button id="dy-dayStart" type="button" class="btn btn-mini">1. Start</button>
+              <button id="dy-daySidereal" type="button" class="btn btn-mini">2. Sidereal (360°)</button>
+              <button id="dy-daySolar" type="button" class="btn btn-mini">3. Solar (24h)</button>
             </div>
           </div>
           <div id="dy-dayWrap" class="canvas-wrap">
-            <canvas id="dy-dayCanvas" style="height: 235px;"></canvas>
+            <canvas id="dy-dayCanvas" style="height: 255px;"></canvas>
           </div>
+          <input id="dy-daySlider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Solar vs Sidereal Day" />
           <div id="dy-dayStatus" class="quiz-feedback"></div>
         </article>
 
@@ -361,17 +363,19 @@
           <div class="panel-head">
             <div>
               <h2>Synodic Month (29½ d) vs. Sidereal Month (27⅓ d)</h2>
-              <p class="panel-sub">Exact same geometry! After one true 360° orbit (Sidereal), Earth has moved along its orbit, so the Moon needs ~2.2 extra days to reach New Moon again.</p>
+              <p class="panel-sub">Exact same reason! After a 360° lunar orbit, the Moon needs ~2.2 extra days to realign with the Sun.</p>
             </div>
             <div class="inline-meta">
               <button id="dy-monthPlay" type="button" class="btn btn-mini">Pause</button>
-              <button id="dy-monthSidereal" type="button" class="btn btn-mini">Sidereal (27⅓ d)</button>
-              <button id="dy-monthSynodic" type="button" class="btn btn-mini">Synodic (29½ d)</button>
+              <button id="dy-monthStart" type="button" class="btn btn-mini">1. Start</button>
+              <button id="dy-monthSidereal" type="button" class="btn btn-mini">2. Sidereal (27⅓d)</button>
+              <button id="dy-monthSynodic" type="button" class="btn btn-mini">3. Synodic (29½d)</button>
             </div>
           </div>
           <div id="dy-monthWrap" class="canvas-wrap">
-            <canvas id="dy-monthCanvas" style="height: 235px;"></canvas>
+            <canvas id="dy-monthCanvas" style="height: 255px;"></canvas>
           </div>
+          <input id="dy-monthSlider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Synodic vs Sidereal Month" />
           <div id="dy-monthStatus" class="quiz-feedback"></div>
         </article>
       </div>
