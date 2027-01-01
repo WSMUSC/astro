@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Astro · Chapters 22 &amp; 23 Interactive Astronomy Lab</title>
+  <meta name="description" content="Interactive astronomy simulations and active-recall study lab for Chapters 22 & 23: Eclipses & Moon Phases, Seasons, Retrograde Motion, Kepler's Laws, Planets, Comets, and Flashcards." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header & Navigation -->
+    <header class="card topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28">
+              <circle cx="16" cy="16" r="13" fill="#f59e0b" opacity="0.22" />
+              <circle cx="16" cy="16" r="8.5" fill="#fbbf24" />
+              <ellipse cx="16" cy="16" rx="14" ry="5.5" fill="none" stroke="#38bdf8" stroke-width="1.6" transform="rotate(-22 16 16)" />
+              <circle cx="26.5" cy="11.5" r="2.6" fill="#38bdf8" />
+            </svg>
+          </div>
+          <div>
+            <h1>Astro Lab · Chapters 22 &amp; 23</h1>
+            <p class="subtitle">Interactive simulations &amp; active-recall study guide</p>
+          </div>
+        </div>
+        <button id="toggleTheme" type="button" class="btn btn-icon" title="Switch light / dark theme" aria-label="Switch light or dark theme">☀</button>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="Astronomy modules">
+        <button class="tab-btn active" data-tab="eclipses" role="tab" aria-selected="true">1. Eclipses &amp; Moon</button>
+        <button class="tab-btn" data-tab="seasons" role="tab" aria-selected="false">2. Seasons &amp; Days</button>
+        <button class="tab-btn" data-tab="retrograde" role="tab" aria-selected="false">3. Retrograde &amp; Venus</button>
+        <button class="tab-btn" data-tab="kepler" role="tab" aria-selected="false">4. Kepler &amp; Gravity</button>
+        <button class="tab-btn" data-tab="planets" role="tab" aria-selected="false">5. Planets &amp; Comets</button>
+        <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">6. Study &amp; Quiz</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: ECLIPSES & MOON PHASES (Ch. 22.2–22.3) -->
+    <section id="tab-eclipses" class="tab-panel active">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="ec-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button id="ec-toggleTilt" type="button" class="btn btn-secondary">Orbit Tilt: 5.14° (Real)</button>
+          <button id="ec-toggleSync" type="button" class="btn btn-chip" title="Show marker on Moon's near side to demonstrate synchronous rotation (27⅓ days)">Near-Side Marker: On</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="preset-label">Scenarios:</span>
+          <button data-ec-preset="solar" type="button" class="btn btn-chip">Solar Eclipse</button>
+          <button data-ec-preset="lunar" type="button" class="btn btn-chip">Lunar Eclipse</button>
+          <button data-ec-preset="new-miss" type="button" class="btn btn-chip">New Moon (Miss)</button>
+          <button data-ec-preset="full-miss" type="button" class="btn btn-chip">Full Moon (Miss)</button>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="left-col">
+          <article class="card panel">
+            <div class="panel-head">
+              <div>
+                <h2>3D Side View: Sun, Earth &amp; Moon Orbit</h2>
+                <p class="panel-sub">Earth orbits the Sun while the Moon orbits on its 5.14° tilted plane. Eclipses only happen when shadows align.</p>
+              </div>
+              <div class="inline-meta">
+                <button id="ec-toggleSideMode" type="button" class="btn btn-mini">View: Shadow Close-Up</button>
+                <span id="ec-eclipseBadge" class="badge">No Eclipse</span>
+              </div>
+            </div>
+            <div id="ec-sideWrap" class="canvas-wrap">
+              <canvas id="ec-sideCanvas" style="height: 225px;"></canvas>
+            </div>
+          </article>
+
+          <article class="card panel">
+            <div class="panel-head">
+              <div>
+                <h2>Top-Down View: Eclipse Seasons &amp; Line of Nodes</h2>
+                <p class="panel-sub">Drag to scrub orbit. Notice the red dot on the Moon always faces Earth (synchronous rotation: 27⅓ d).</p>
+              </div>
+              <span id="ec-seasonBadge" class="mono muted">Eclipse Season</span>
+            </div>
+            <div id="ec-topWrap" class="canvas-wrap">
+              <canvas id="ec-topCanvas" class="draggable" style="height: 235px;"></canvas>
+            </div>
+          </article>
+        </div>
+
+        <aside class="right-col">
+          <article class="card panel sky-panel">
+            <div class="panel-head">
+              <h2>View from Earth</h2>
+              <div class="inline-meta">
+                <span id="ec-illumReadout" class="mono muted">0% lit</span>
+                <button id="ec-toggleHemi" type="button" class="btn btn-mini">N. Hem</button>
+              </div>
+            </div>
+            <div id="ec-skyWrap" class="canvas-wrap">
+              <canvas id="ec-skyCanvas" style="height: 195px;"></canvas>
+            </div>
+            <div class="phase-info">
+              <div id="ec-phaseTitle" class="phase-title">New Moon</div>
+              <p id="ec-phaseDesc" class="phase-desc"></p>
+              <div class="decoder-grid">
+                <div class="decoder-box">
+                  <span class="decoder-label">Direction</span>
+                  <strong id="ec-waxWaneTag" class="decoder-val">New</strong>
+                  <span id="ec-waxWaneHint" class="decoder-hint">Start of cycle</span>
+                </div>
+                <div class="decoder-box">
+                  <span class="decoder-label">Shape</span>
+                  <strong id="ec-shapeTag" class="decoder-val">Dark (0%)</strong>
+                  <span id="ec-shapeHint" class="decoder-hint">Near side unlit</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card panel controls-panel">
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="ec-lunarSlider">Synodic Month (Phases)</label>
+                <span id="ec-lunarDayVal" class="mono muted">Day 0.0 / 29.5</span>
+              </div>
+              <input id="ec-lunarSlider" type="range" min="0" max="29.53" step="0.05" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="ec-yearSlider">Earth Orbit (Season / Nodes)</label>
+                <span id="ec-yearDayVal" class="mono muted">Day 0 / 365</span>
+              </div>
+              <input id="ec-yearSlider" type="range" min="0" max="365.25" step="0.5" value="0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="ec-speedSlider">Animation Speed</label>
+                <span id="ec-speedVal" class="mono muted">10.0 d/s</span>
+              </div>
+              <input id="ec-speedSlider" type="range" min="0.5" max="60" step="0.5" value="10" />
+            </div>
+          </article>
+        </aside>
+      </div>
+
+      <div class="card panel">
+        <div class="panel-head">
+          <h2>The 8 Lunar Phases — Click Any Phase to Jump</h2>
+          <span id="ec-hemiLegend" class="panel-sub">Waxing = growing (lit on right in N. Hemisphere) • Waning = shrinking (lit on left)</span>
+        </div>
+        <div id="ec-phaseStrip" class="phase-strip"></div>
+      </div>
+
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Umbra vs. Penumbra</h3>
+          <p>During an eclipse, the <strong>umbra</strong> is the dark inner shadow cone (causes a <strong>total</strong> eclipse). The <strong>penumbra</strong> is the lighter outer shadow (causes a <strong>partial</strong> eclipse).</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Why Always the Same Side?</h3>
+          <p>The Moon rotates on its axis and revolves around Earth in the exact same time: <strong>27⅓ days</strong> (one sidereal month). Watch the red dot on the Moon in the Top-Down View!</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Moon's Surface &amp; Formation</h3>
+          <p>Formed when a <strong>Mars-sized body</strong> hit Earth. <strong>Highlands</strong> = light, heavily cratered, oldest; <strong>Maria</strong> = dark smooth basalt lava, younger; <strong>Regolith</strong> = grey dust &amp; broken rock.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 2: SEASONS & SOLAR VS SIDEREAL (Ch. 22.2) -->
+    <section id="tab-seasons" class="tab-panel">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="se-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <span class="preset-label">Jump to:</span>
+          <button data-se-day="80" type="button" class="btn btn-chip">Mar Equinox</button>
+          <button data-se-day="172" type="button" class="btn btn-chip">Jun Solstice (Summer N.)</button>
+          <button data-se-day="265" type="button" class="btn btn-chip">Sep Equinox</button>
+          <button data-se-day="355" type="button" class="btn btn-chip">Dec Solstice (Winter N.)</button>
+          <button data-se-day="3" type="button" class="btn btn-chip">Perihelion (Jan)</button>
+          <button data-se-day="185" type="button" class="btn btn-chip">Aphelion (Jul)</button>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Earth's 23.5° Axial Tilt Around the Sun</h2>
+              <p class="panel-sub">Earth's axis stays tilted 23.5° toward Polaris all year. Seasons come from tilt—NOT distance!</p>
+            </div>
+            <span id="se-dateBadge" class="badge">Jun 21</span>
+          </div>
+          <div id="se-orbitWrap" class="canvas-wrap">
+            <canvas id="se-orbitCanvas" style="height: 280px;"></canvas>
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="se-daySlider">Day of Year</label>
+              <span id="se-dayVal" class="mono muted">Day 172 / 365</span>
+            </div>
+            <input id="se-daySlider" type="range" min="0" max="365" step="1" value="172" />
+          </div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Sunlight Angle &amp; Concentration</h2>
+              <p class="panel-sub">Direct overhead sunlight concentrates energy into a small area (hot); angled rays spread out (cold).</p>
+            </div>
+            <span id="se-seasonTag" class="mono muted">N. Summer</span>
+          </div>
+          <div id="se-beamWrap" class="canvas-wrap">
+            <canvas id="se-beamCanvas" style="height: 200px;"></canvas>
+          </div>
+          <div class="decoder-grid">
+            <div class="decoder-box">
+              <span class="decoder-label">Sun Overhead At</span>
+              <strong id="se-overheadVal" class="decoder-val">23.5° N</strong>
+              <span id="se-daylightVal" class="decoder-hint">Longest day (N. Hem)</span>
+            </div>
+            <div class="decoder-box">
+              <span class="decoder-label">Distance to Sun</span>
+              <strong id="se-distVal" class="decoder-val">1.016 AU</strong>
+              <span id="se-distHint" class="decoder-hint">Near Aphelion (July)</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <article class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
+            <p class="panel-sub">Because Earth moves ~1° along its orbit each day, it must spin ~1° extra (~4 minutes) for the Sun to return to noon.</p>
+          </div>
+          <button id="se-daySimToggle" type="button" class="btn btn-mini">Play Day Demo</button>
+        </div>
+        <div id="se-dayWrap" class="canvas-wrap">
+          <canvas id="se-dayCanvas" style="height: 175px;"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 3: RETROGRADE MOTION & PHASES OF VENUS (Ch. 22.1) -->
+    <section id="tab-retrograde" class="tab-panel">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="rt-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button id="rt-reset" type="button" class="btn btn-secondary">Reset Trail</button>
+          <button id="rt-modeMars" type="button" class="btn btn-chip active-chip">Retrograde Motion (Mars)</button>
+          <button id="rt-modeVenus" type="button" class="btn btn-chip">Galileo's Phases of Venus</button>
+        </div>
+        <div class="toolbar-group">
+          <label class="inline-label">Speed
+            <input id="rt-speed" type="range" min="0.2" max="3" step="0.1" value="1" style="width: 100px;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="two-col-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="rt-leftTitle">Heliocentric Orbits: Earth Overtakes Mars</h2>
+              <p id="rt-leftSub" class="panel-sub">Earth orbits faster (inner track) than Mars (outer track), creating an apparent backward loop.</p>
+            </div>
+            <span id="rt-statusBadge" class="badge">Prograde (Forward)</span>
+          </div>
+          <div id="rt-orbitWrap" class="canvas-wrap">
+            <canvas id="rt-orbitCanvas" style="height: 295px;"></canvas>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="rt-rightTitle">Mars Path Against Background Stars</h2>
+              <p id="rt-rightSub" class="panel-sub">Line of sight from Earth through Mars projected onto the distant starfield.</p>
+            </div>
+          </div>
+          <div id="rt-viewWrap" class="canvas-wrap">
+            <canvas id="rt-viewCanvas" style="height: 295px;"></canvas>
+          </div>
+        </article>
+      </div>
+
+      <div class="guide-grid">
+        <article class="card guide-card">
+          <h3>Geocentric vs. Heliocentric</h3>
+          <p><strong>Geocentric</strong> (Aristotle, Ptolemy): Earth fixed at center; used epicycles to explain retrograde motion. <strong>Heliocentric</strong> (Aristarchus, Copernicus): Sun at center; retrograde happens naturally when Earth overtakes Mars.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Galileo's Telescope Proof</h3>
+          <p>Galileo observed <strong>4 moons of Jupiter</strong> (not everything orbits Earth) and a <strong>full set of Phases of Venus</strong> (impossible unless Venus orbits the Sun), plus rough Moon craters and moving sunspots.</p>
+        </article>
+        <article class="card guide-card">
+          <h3>Why People Believed Geocentric</h3>
+          <p>Earth doesn't feel like it's moving, everything looks like it goes around Earth, Ptolemy's model predicted retrograde motion, religious tradition, and no visible <strong>stellar parallax</strong> without telescopes.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: KEPLER'S LAWS & NEWTON'S GRAVITY (Ch. 22.1) -->
+    <section id="tab-kepler" class="tab-panel">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="kp-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <span class="preset-label">Presets:</span>
+          <button data-kp-e="0" data-kp-d="1" type="button" class="btn btn-chip">Circle (e = 0)</button>
+          <button data-kp-e="0.09" data-kp-d="1.52" type="button" class="btn btn-chip">Mars (1.52 AU)</button>
+          <button data-kp-e="0.55" data-kp-d="2.5" type="button" class="btn btn-chip">Elliptical Orbit</button>
+          <button data-kp-e="0.72" data-kp-d="4" type="button" class="btn btn-chip">Comet-like (e = 0.72)</button>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Kepler's 1st &amp; 2nd Laws: Ellipses &amp; Equal Areas</h2>
+              <p class="panel-sub">Sun sits at one focus. Equal time intervals sweep equal shaded areas—faster near Perihelion, slower near Aphelion.</p>
+            </div>
+            <span id="kp-speedBadge" class="badge">Speed: 1.00×</span>
+          </div>
+          <div id="kp-wrap" class="canvas-wrap">
+            <canvas id="kp-canvas" style="height: 300px;"></canvas>
+          </div>
+          <div class="two-col-grid" style="gap: 12px;">
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="kp-eccSlider">Eccentricity (Shape)</label>
+                <span id="kp-eccVal" class="mono muted">e = 0.55</span>
+              </div>
+              <input id="kp-eccSlider" type="range" min="0" max="0.75" step="0.01" value="0.55" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="kp-auSlider">Semi-Major Axis (d in AU)</label>
+                <span id="kp-auVal" class="mono muted">d = 1.52 AU</span>
+              </div>
+              <input id="kp-auSlider" type="range" min="0.39" max="10" step="0.01" value="1.52" />
+            </div>
+          </div>
+        </article>
+
+        <aside class="right-col">
+          <article class="card panel">
+            <h2>Kepler's 3rd Law: T² = d³</h2>
+            <p class="panel-sub">1 AU = average Earth–Sun distance ≈ 150 million km.</p>
+            <div class="formula-box">
+              <div class="mono" id="kp-eqLine">d = 1.52 AU → d³ = 3.51</div>
+              <div class="mono formula-big" id="kp-tLine">T = √d³ = 1.87 years</div>
+            </div>
+            <div class="preset-bar" style="border-top: none; padding-top: 4px;">
+              <button data-kp-planet="0.39" type="button" class="btn btn-mini">Mercury</button>
+              <button data-kp-planet="0.72" type="button" class="btn btn-mini">Venus</button>
+              <button data-kp-planet="1.00" type="button" class="btn btn-mini">Earth</button>
+              <button data-kp-planet="1.52" type="button" class="btn btn-mini">Mars</button>
+              <button data-kp-planet="5.20" type="button" class="btn btn-mini">Jupiter</button>
+              <button data-kp-planet="9.54" type="button" class="btn btn-mini">Saturn</button>
+            </div>
+          </article>
+
+          <article class="card panel">
+            <h2>Newton's Law of Gravity (1 / d²)</h2>
+            <p class="panel-sub">Gravity gets stronger with more mass and drops with the square of distance (3× distance → 1/9 force).</p>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="kp-gravDist">Distance multiplier</label>
+                <span id="kp-gravDistVal" class="mono muted">3× distance</span>
+              </div>
+              <input id="kp-gravDist" type="range" min="1" max="5" step="0.5" value="3" />
+            </div>
+            <div class="grav-meter-wrap">
+              <div class="grav-bar-bg"><div id="kp-gravBar" class="grav-bar"></div></div>
+              <div id="kp-gravText" class="mono" style="margin-top: 6px;">Force = 1 / 9 = 11.1%</div>
+            </div>
+            <p class="panel-sub" style="margin-top: 6px;"><strong>Mass vs. Weight:</strong> Mass stays the same everywhere; Weight (N) = mass × g changes with gravity.</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 5: PLANETS, MOONS & COMETS (Ch. 23) -->
+    <section id="tab-planets" class="tab-panel">
+      <div class="two-col-grid">
+        <article class="card panel">
+          <div class="panel-head">
+            <div>
+              <h2>Comet Tail Simulator (Halley's Comet)</h2>
+              <p class="panel-sub">Both tails ALWAYS point away from the Sun: radiation pressure pushes the curved Dust Tail; solar wind pushes the straight Ion Tail.</p>
+            </div>
+            <button id="cm-togglePlay" type="button" class="btn btn-mini">Pause</button>
+          </div>
+          <div id="cm-wrap" class="canvas-wrap">
+            <canvas id="cm-canvas" style="height: 240px;"></canvas>
+          </div>
+          <div class="decoder-grid">
+            <div class="decoder-box">
+              <span class="decoder-label">Short-Period Comets</span>
+              <strong class="decoder-val">Kuiper Belt</strong>
+              <span class="decoder-hint">Beyond Neptune, near planets' plane (Halley: 76 y, next 2061)</span>
+            </div>
+            <div class="decoder-box">
+              <span class="decoder-label">Long-Period Comets</span>
+              <strong class="decoder-val">Oort Cloud</strong>
+              <span class="decoder-hint">Sphere surrounding the whole solar system</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <h2>Solar System Formation &amp; Small Bodies</h2>
+          <div class="nebular-steps">
+            <div class="step-pill"><strong>1. Nebula</strong> — Cloud of gas &amp; dust starts to rotate and shrink</div>
+            <div class="step-pill"><strong>2. Flattening</strong> — Spins faster and flattens into a rotating disk</div>
+            <div class="step-pill"><strong>3. Sun Forms</strong> — Protosun ignites at the hot center</div>
+            <div class="step-pill"><strong>4. Accretion</strong> — Solid bits collide &amp; stick → planetesimals</div>
+            <div class="step-pill"><strong>5. Planets</strong> — Planetesimals grow into rocky inner &amp; icy/gas outer planets</div>
+          </div>
+          <div class="small-bodies-row">
+            <div class="mini-tag"><strong>Meteoroid</strong><br/>In space</div>
+            <span class="arrow-sep">→</span>
+            <div class="mini-tag"><strong>Meteor</strong><br/>Burns in air</div>
+            <span class="arrow-sep">→</span>
+            <div class="mini-tag"><strong>Meteorite</strong><br/>Hits ground</div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Planet Explorer Table -->
+      <article class="card panel">
+        <div class="panel-head">
+          <div>
+            <h2>Chapter 23 Planet Explorer</h2>
+            <p class="panel-sub">Click any planet to inspect its textbook data, group traits, and notable moons.</p>
+          </div>
+          <div class="toolbar-group">
+            <button data-pl-filter="all" type="button" class="btn btn-mini active-chip">All (9)</button>
+            <button data-pl-filter="terrestrial" type="button" class="btn btn-mini">Terrestrial (Inner)</button>
+            <button data-pl-filter="jovian" type="button" class="btn btn-mini">Jovian (Outer)</button>
+          </div>
+        </div>
+        <div id="pl-grid" class="planet-grid"></div>
+        <div id="pl-detail" class="planet-detail"></div>
+      </article>
+    </section>
+
+    <!-- TAB 6: ACTIVE RECALL FLASHCARDS & QUIZ (Ch. 22 & 23) -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="qz-modeFlash" type="button" class="btn btn-primary">Flashcards (Cover &amp; Recall)</button>
+          <button id="qz-modeQuiz" type="button" class="btn btn-secondary">Multiple-Choice Quiz</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="preset-label">Topic:</span>
+          <button data-qz-cat="all" type="button" class="btn btn-chip active-chip">All</button>
+          <button data-qz-cat="22.1" type="button" class="btn btn-chip">22.1 Early Astro</button>
+          <button data-qz-cat="22.2" type="button" class="btn btn-chip">22.2–3 Earth/Moon</button>
+          <button data-qz-cat="23" type="button" class="btn btn-chip">Ch. 23 Planets</button>
+          <button data-qz-cat="why" type="button" class="btn btn-chip">Explain Why…</button>
+        </div>
+      </div>
+
+      <!-- Flashcard View -->
+      <div id="qz-flashView" class="card panel flash-container">
+        <div class="panel-head">
+          <span id="qz-flashCounter" class="mono muted">Card 1 / 24</span>
+          <span id="qz-flashCat" class="badge">22.1 Early Astronomy</span>
+        </div>
+        <div id="qz-cardBox" class="flashcard" tabindex="0" role="button" aria-label="Flip flashcard">
+          <div id="qz-cardFront" class="flash-face"></div>
+          <div id="qz-cardBack" class="flash-face flash-back hidden"></div>
+          <span id="qz-flipHint" class="flash-hint">Click or press Space to reveal answer</span>
+        </div>
+        <div class="flash-actions">
+          <button id="qz-prev" type="button" class="btn btn-secondary">← Previous</button>
+          <button id="qz-reveal" type="button" class="btn btn-primary">Reveal Answer</button>
+          <button id="qz-shuffle" type="button" class="btn btn-chip">Shuffle</button>
+          <button id="qz-next" type="button" class="btn btn-secondary">Next →</button>
+        </div>
+      </div>
+
+      <!-- Multiple Choice Quiz View -->
+      <div id="qz-quizView" class="card panel hidden">
+        <div class="panel-head">
+          <span id="qz-quizProgress" class="mono muted">Question 1 / 10</span>
+          <span id="qz-quizScore" class="badge">Score: 0</span>
+        </div>
+        <div id="qz-questionText" class="quiz-question"></div>
+        <div id="qz-options" class="quiz-options"></div>
+        <div id="qz-feedback" class="quiz-feedback hidden"></div>
+        <div class="flash-actions">
+          <button id="qz-nextQ" type="button" class="btn btn-primary hidden">Next Question →</button>
+          <button id="qz-restartQ" type="button" class="btn btn-secondary">New Quiz Set</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Astro Lab · Chapters 22 &amp; 23 Interactive Study App</span>
+      <a href="https://github.com/WSMUSC/astro" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+    </footer>
+  </div>
+
+  <script src="js/eclipses.js"></script>
+  <script src="js/seasons.js"></script>
+  <script src="js/retrograde.js"></script>
+  <script src="js/kepler.js"></script>
+  <script src="js/planets.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
