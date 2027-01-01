@@ -91,7 +91,7 @@ window.AstroModules.retrograde = (() => {
       if (dAng < -Math.PI) dAng += Math.PI * 2;
       const isRetro = dAng > 0;
 
-      els.statusBadge.textContent = isRetro ? 'Retrograde (Moving Backwards!)' : 'Prograde (Forward)';
+      els.statusBadge.textContent = isRetro ? 'Retrograde (Back)' : 'Prograde (Forward)';
       els.statusBadge.style.borderColor = isRetro ? 'var(--warning)' : 'var(--border-strong)';
       els.statusBadge.style.color = isRetro ? 'var(--warning)' : 'var(--muted)';
 

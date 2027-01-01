@@ -85,12 +85,12 @@ window.AstroModules.eclipses = (() => {
 
     let eclipseType = 'none';
     let eclipseLabel = 'No Eclipse';
-    if (solarOverlap > 0.65) { eclipseType = 'solar-total'; eclipseLabel = 'Total Solar Eclipse (Umbra)'; }
-    else if (solarOverlap > 0.05) { eclipseType = 'solar-partial'; eclipseLabel = 'Partial Solar Eclipse (Penumbra)'; }
-    else if (lunarOverlap > 0.6) { eclipseType = 'lunar-total'; eclipseLabel = 'Total Lunar Eclipse (Umbra)'; }
-    else if (lunarOverlap > 0.05) { eclipseType = 'lunar-partial'; eclipseLabel = 'Partial Lunar Eclipse (Penumbra)'; }
-    else if (distNew < 0.15) eclipseLabel = zNorm > 0 ? 'New Moon (Shadow Above)' : 'New Moon (Shadow Below)';
-    else if (distFull < 0.15) eclipseLabel = zNorm > 0 ? 'Full Moon (Above Shadow)' : 'Full Moon (Below Shadow)';
+    if (solarOverlap > 0.65) { eclipseType = 'solar-total'; eclipseLabel = 'Total Solar Eclipse'; }
+    else if (solarOverlap > 0.05) { eclipseType = 'solar-partial'; eclipseLabel = 'Partial Solar Eclipse'; }
+    else if (lunarOverlap > 0.6) { eclipseType = 'lunar-total'; eclipseLabel = 'Total Lunar Eclipse'; }
+    else if (lunarOverlap > 0.05) { eclipseType = 'lunar-partial'; eclipseLabel = 'Partial Lunar Eclipse'; }
+    else if (distNew < 0.15) eclipseLabel = zNorm > 0 ? 'Shadow Above' : 'Shadow Below';
+    else if (distFull < 0.15) eclipseLabel = zNorm > 0 ? 'Above Shadow' : 'Below Shadow';
 
     const inEclipseSeason = !tiltEnabled || Math.abs(Math.sin(earthAngle)) < 0.28;
     let phaseIdx = 0;

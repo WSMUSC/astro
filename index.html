@@ -341,17 +341,15 @@
     <section id="tab-days" class="tab-panel">
       <div class="two-col-grid">
         <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
-              <p class="panel-sub">Step through 1 → 2 → 3 to see the orange +1° extra rotation Earth needs after a 360° spin.</p>
-            </div>
-            <div class="inline-meta">
-              <button id="dy-dayPlay" type="button" class="btn btn-mini">Pause</button>
-              <button id="dy-dayStart" type="button" class="btn btn-mini">1. Start</button>
-              <button id="dy-daySidereal" type="button" class="btn btn-mini">2. Sidereal (360°)</button>
-              <button id="dy-daySolar" type="button" class="btn btn-mini">3. Solar (24h)</button>
-            </div>
+          <div>
+            <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
+            <p class="panel-sub">Step through 1 → 2 → 3 to see the orange +1° extra rotation Earth needs after a 360° spin.</p>
+          </div>
+          <div class="toolbar-group">
+            <button id="dy-dayPlay" type="button" class="btn btn-mini">Pause</button>
+            <button id="dy-dayStart" type="button" class="btn btn-mini">1. Start</button>
+            <button id="dy-daySidereal" type="button" class="btn btn-mini">2. Sidereal (360°)</button>
+            <button id="dy-daySolar" type="button" class="btn btn-mini">3. Solar (24h)</button>
           </div>
           <div id="dy-dayWrap" class="canvas-wrap">
             <canvas id="dy-dayCanvas" style="height: 255px;"></canvas>
@@ -361,17 +359,15 @@
         </article>
 
         <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Synodic Month (29½ d) vs. Sidereal Month (27⅓ d)</h2>
-              <p class="panel-sub">Exact same reason! After a 360° lunar orbit, the Moon needs ~2.2 extra days to realign with the Sun.</p>
-            </div>
-            <div class="inline-meta">
-              <button id="dy-monthPlay" type="button" class="btn btn-mini">Pause</button>
-              <button id="dy-monthStart" type="button" class="btn btn-mini">1. Start</button>
-              <button id="dy-monthSidereal" type="button" class="btn btn-mini">2. Sidereal (27⅓d)</button>
-              <button id="dy-monthSynodic" type="button" class="btn btn-mini">3. Synodic (29½d)</button>
-            </div>
+          <div>
+            <h2>Synodic Month (29½ d) vs. Sidereal Month (27⅓ d)</h2>
+            <p class="panel-sub">Exact same reason! After a 360° lunar orbit, the Moon needs ~2.2 extra days to realign with the Sun.</p>
+          </div>
+          <div class="toolbar-group">
+            <button id="dy-monthPlay" type="button" class="btn btn-mini">Pause</button>
+            <button id="dy-monthStart" type="button" class="btn btn-mini">1. Start</button>
+            <button id="dy-monthSidereal" type="button" class="btn btn-mini">2. Sidereal (27⅓d)</button>
+            <button id="dy-monthSynodic" type="button" class="btn btn-mini">3. Synodic (29½d)</button>
           </div>
           <div id="dy-monthWrap" class="canvas-wrap">
             <canvas id="dy-monthCanvas" style="height: 255px;"></canvas>
