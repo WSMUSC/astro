@@ -351,13 +351,23 @@ window.AstroModules.eclipses = (() => {
           ctx.stroke();
           ctx.restore();
 
-          // Gold Line of Nodes through Earth (along X-axis)
-          const n1 = project(ex - moonOrbitR - 10, ey, 0, cx, cy);
-          const n2 = project(ex + moonOrbitR + 10, ey, 0, cx, cy);
+          // Gold Line of Nodes through Earth (along X-axis) + labeled Node dots
+          const n1 = project(ex - moonOrbitR, ey, 0, cx, cy);
+          const n2 = project(ex + moonOrbitR, ey, 0, cx, cy);
+          const n1Out = project(ex - moonOrbitR - 10, ey, 0, cx, cy);
+          const n2Out = project(ex + moonOrbitR + 10, ey, 0, cx, cy);
           ctx.save();
           ctx.strokeStyle = c.nodeLine;
           ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(n1Out.x, n1Out.y); ctx.lineTo(n2Out.x, n2Out.y); ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(n1.x, n1.y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(n2.x, n2.y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '600 10.5px system-ui, sans-serif';
+          ctx.fillStyle = c.nodeLine;
+          ctx.textAlign = 'center';
+          ctx.fillText('Node', n1Out.x, n1Out.y - 6);
+          ctx.fillText('Node', n2Out.x, n2Out.y - 6);
           ctx.restore();
         }
 
@@ -383,7 +393,23 @@ window.AstroModules.eclipses = (() => {
           drawLitSphere3D(mProj.x, mProj.y, moonR * mProj.scale, [-mx, -my, -mz], st.lunarOverlap > 0.55 ? c.moonBlood : c.moonLit, st.lunarOverlap > 0.25 ? c.moonBlood : c.moonDark, 'rgba(148,163,184,0.6)');
         };
         const drawEarth = () => {
+          // Earth's 23.5° tilted North-South axis
+          const tRad = (23.5 * Math.PI) / 180;
+          const axLen = earthR * 1.85;
+          const nP = project(ex + Math.sin(tRad) * axLen, ey, Math.cos(tRad) * axLen, cx, cy);
+          const sP = project(ex - Math.sin(tRad) * axLen, ey, -Math.cos(tRad) * axLen, cx, cy);
+          ctx.save();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(sP.x, sP.y); ctx.lineTo(nP.x, nP.y); ctx.stroke();
+          ctx.restore();
+
           drawLitSphere3D(eProj.x, eProj.y, earthR * eProj.scale, [-ex, -ey, 0], c.earthLit, c.earthDark, 'rgba(148,163,184,0.5)');
+
+          ctx.font = 'bold 10.5px system-ui, sans-serif';
+          ctx.fillStyle = '#ef4444';
+          ctx.textAlign = 'center';
+          ctx.fillText('N', nP.x, nP.y - 4);
         };
 
         if (mProj.depth < eProj.depth) { drawMoon(); drawEarth(); }
@@ -425,7 +451,7 @@ window.AstroModules.eclipses = (() => {
       }
       ctx.restore();
 
-      // Flat ecliptic reference ring
+      // Flat ecliptic reference ring + Gold Line of Nodes & Node dots
       if (tiltEnabled) {
         ctx.save();
         ctx.setLineDash([3, 4]);
@@ -438,6 +464,27 @@ window.AstroModules.eclipses = (() => {
           if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
         }
         ctx.stroke();
+        ctx.restore();
+
+        // Line of Nodes in Earth-Sun close-up frame (nodes at p = -earthAngle and -earthAngle + PI)
+        const nx = -Math.cos(-st.earthAngle) * moonOrbitR;
+        const ny = -Math.sin(-st.earthAngle) * moonOrbitR;
+        const n1 = project(nx, ny, 0, cx, cy);
+        const n2 = project(-nx, -ny, 0, cx, cy);
+        const n1Out = project(nx * 1.12, ny * 1.12, 0, cx, cy);
+        const n2Out = project(-nx * 1.12, -ny * 1.12, 0, cx, cy);
+        ctx.save();
+        ctx.strokeStyle = c.nodeLine;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(n1Out.x, n1Out.y); ctx.lineTo(n2Out.x, n2Out.y); ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(n1.x, n1.y, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(n2.x, n2.y, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.fillStyle = c.nodeLine;
+        ctx.textAlign = 'center';
+        ctx.fillText('Node', n1Out.x, n1Out.y - 7);
+        ctx.fillText('Node', n2Out.x, n2Out.y - 7);
         ctx.restore();
       }
 
@@ -477,7 +524,27 @@ window.AstroModules.eclipses = (() => {
         drawLitSphere3D(mProj.x, mProj.y, moonR * mProj.scale, [-1, 0, 0], st.lunarOverlap > 0.55 ? c.moonBlood : c.moonLit, st.lunarOverlap > 0.25 ? c.moonBlood : c.moonDark, 'rgba(148,163,184,0.65)');
       };
       const drawEarth = () => {
+        // Earth's 23.5° tilted North-South axis (rotated into Earth-Sun frame)
+        const tRad = (23.5 * Math.PI) / 180;
+        const axLen = earthR * 1.65;
+        const axX = Math.sin(tRad) * Math.cos(st.earthAngle) * axLen;
+        const axY = -Math.sin(tRad) * Math.sin(st.earthAngle) * axLen;
+        const axZ = Math.cos(tRad) * axLen;
+        const nP = project(axX, axY, axZ, cx, cy);
+        const sP = project(-axX, -axY, -axZ, cx, cy);
+
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sP.x, sP.y); ctx.lineTo(nP.x, nP.y); ctx.stroke();
+        ctx.restore();
+
         drawLitSphere3D(eProj.x, eProj.y, earthR * eProj.scale, [-1, 0, 0], c.earthLit, c.earthDark, 'rgba(148,163,184,0.55)');
+
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.fillStyle = '#ef4444';
+        ctx.textAlign = 'center';
+        ctx.fillText('N', nP.x, nP.y - 5);
       };
 
       drawMoonOrbit(false);
