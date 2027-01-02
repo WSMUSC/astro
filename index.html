@@ -48,65 +48,33 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="mp-togglePlay" type="button" class="btn btn-primary">Pause</button>
-          <button id="mp-toggleSync" type="button" class="btn btn-secondary">Spin: Synchronous (Real 27⅓ d)</button>
+          <button data-mp-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-mp-cam="top" type="button" class="btn btn-chip">Top-Down</button>
+          <button data-mp-cam="side" type="button" class="btn btn-chip">Side View</button>
+          <button id="mp-toggleSync" type="button" class="btn btn-secondary">Moon Spin: Synchronous (Real)</button>
+          <button id="mp-toggleHemi" type="button" class="btn btn-chip">View: N. Hem</button>
         </div>
         <div class="toolbar-group">
           <label class="inline-label">Speed
-            <input id="mp-speed" type="range" min="0.15" max="3" step="0.05" value="0.65" style="width: 95px;" />
-            <span id="mp-speedVal" class="mono muted" style="min-width: 56px;">0.65 d/s</span>
+            <input id="mp-speed" type="range" min="0.15" max="3" step="0.05" value="0.6" style="width: 90px;" />
+            <span id="mp-speedVal" class="mono muted" style="min-width: 56px;">0.60 d/s</span>
           </label>
         </div>
       </div>
 
-      <div class="main-grid">
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Top-Down Orbit: Earth Spins Fast, Moon Moves Slowly</h2>
-              <p class="panel-sub">Watch the green dot ("You") spin through Noon → Sunset → Midnight → Sunrise while the Moon barely moves—so you see the same phase all night!</p>
-            </div>
+      <!-- One Big Interactive 3D Stage -->
+      <article class="card panel">
+        <div id="mp-stageWrap" class="canvas-wrap">
+          <canvas id="mp-stageCanvas" class="draggable" style="height: 440px;"></canvas>
+        </div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="mp-slider">Scrub Lunar Cycle (Synodic Month = 29½ days)</label>
             <span id="mp-dayVal" class="mono muted">Day 3.7 / 29.5</span>
           </div>
-          <div id="mp-orbitWrap" class="canvas-wrap">
-            <canvas id="mp-orbitCanvas" class="draggable" style="height: 310px;"></canvas>
-          </div>
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="mp-slider">Scrub Lunar Cycle (Synodic Month = 29½ days)</label>
-              <span id="mp-illumVal" class="mono muted">15% lit</span>
-            </div>
-            <input id="mp-slider" type="range" min="0" max="29.53" step="0.05" value="3.7" />
-          </div>
-        </article>
-
-        <aside class="right-col">
-          <article class="card panel sky-panel">
-            <div class="panel-head">
-              <h2>View from Earth</h2>
-              <button id="mp-toggleHemi" type="button" class="btn btn-mini">N. Hem</button>
-            </div>
-            <div id="mp-skyWrap" class="canvas-wrap">
-              <canvas id="mp-skyCanvas" style="height: 220px;"></canvas>
-            </div>
-            <div class="phase-info">
-              <div id="mp-title" class="phase-title">2. Waxing Crescent</div>
-              <p id="mp-desc" class="phase-desc"></p>
-              <div class="decoder-grid">
-                <div class="decoder-box">
-                  <span class="decoder-label">Direction</span>
-                  <strong id="mp-waxTag" class="decoder-val">Waxing</strong>
-                  <span id="mp-waxHint" class="decoder-hint">Growing (right lit)</span>
-                </div>
-                <div class="decoder-box">
-                  <span class="decoder-label">Shape</span>
-                  <strong id="mp-shapeTag" class="decoder-val">Crescent</strong>
-                  <span id="mp-shapeHint" class="decoder-hint">Less than half lit</span>
-                </div>
-              </div>
-            </div>
-          </article>
-        </aside>
-      </div>
+          <input id="mp-slider" type="range" min="0" max="29.53" step="0.05" value="3.7" />
+        </div>
+      </article>
 
       <div class="card panel">
         <div class="panel-head">
@@ -118,16 +86,16 @@
 
       <div class="guide-grid">
         <article class="card guide-card">
+          <h3>Same Phase All Night</h3>
+          <p>Earth spins once every <strong>24 hours</strong> (watch the green dot), while the Moon takes <strong>29½ days</strong> to complete its phases—so the Moon barely moves during a single night!</p>
+        </article>
+        <article class="card guide-card">
           <h3>Why Always the Same Side?</h3>
-          <p>The Moon spins on its axis and orbits Earth in the exact same time: <strong>27⅓ days</strong>. Try toggling <em>Spin: None (Hypothetical)</em> above to see how we'd otherwise see all sides!</p>
+          <p>The Moon spins on its axis and orbits Earth in the exact same time: <strong>27⅓ days</strong>. Watch the red dot always face Earth, or toggle <em>Moon Spin: None</em> to see the difference.</p>
         </article>
         <article class="card guide-card">
-          <h3>The Moon's Surface</h3>
-          <p><strong>Highlands:</strong> light, heavily cratered, oldest. <strong>Maria:</strong> dark, smooth basalt lava, younger (with long <strong>rilles</strong>). <strong>Craters &amp; Rays:</strong> impacts; more craters = older surface. <strong>Regolith:</strong> grey dust &amp; broken rock.</p>
-        </article>
-        <article class="card guide-card">
-          <h3>Origin &amp; Apollo Seismometers</h3>
-          <p>A <strong>Mars-sized body</strong> struck Earth; debris orbited and joined to form the Moon. Apollo astronauts crashed used rocket stages into the Moon while <strong>seismometers</strong> mapped its interior.</p>
+          <h3>Moon's Surface &amp; Origin</h3>
+          <p>Formed when a <strong>Mars-sized body</strong> struck Earth. <strong>Highlands:</strong> light, cratered, oldest. <strong>Maria:</strong> dark smooth lava, younger. <strong>Regolith:</strong> grey dust. Apollo crashed rocket stages for seismometers.</p>
         </article>
       </div>
     </section>
