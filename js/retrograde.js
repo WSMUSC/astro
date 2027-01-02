@@ -219,7 +219,7 @@ window.AstroModules.retrograde = (() => {
       ctx.fillStyle = isRetro ? '#fbbf24' : '#f87171';
       ctx.fillText(isRetro ? '← RETROGRADE (Overtaking!)' : 'Forward (Prograde) →', boxX + boxW / 2, boxY + boxH - 10);
       ctx.restore();
-    } else {
+    } else if (mode === 'venus') {
       // === GALILEO'S PHASES OF VENUS ===
       const rVenus = maxR * 0.62, eVenus = 0.007;
       const rEarth = maxR, eEarth = 0.017;
