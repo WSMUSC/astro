@@ -331,34 +331,47 @@ window.AstroModules.retrograde = (() => {
       ctx.fillText('Syene (0° shadow — Sun straight down well)', syX + 10, syY + 16);
       ctx.restore();
 
-      // City 2: Alexandria at angle = -thetaRad (north along Earth's curve)
+      // City 2: Alexandria at angle = -thetaRad (north along Earth's curve — DRAGGABLE!)
       const alX = ex + Math.cos(-thetaRad) * eR;
       const alY = ey + Math.sin(-thetaRad) * eR;
-      const obeliskH = 38;
+      const obeliskH = 44;
       const tipX = ex + Math.cos(-thetaRad) * (eR + obeliskH);
       const tipY = ey + Math.sin(-thetaRad) * (eR + obeliskH);
 
       // Radius line from Earth center through Alexandria & obelisk
       ctx.save();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(tipX, tipY); ctx.stroke();
 
       // Sun ray grazing top of obelisk horizontally left -> casts shadow!
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(tipX + 75, tipY); ctx.lineTo(tipX - 38, tipY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tipX + 85, tipY); ctx.lineTo(tipX - 55, tipY); ctx.stroke();
+
+      // Angle θ arc right at top of obelisk (alternate interior angle = central angle θ!)
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.arc(tipX, tipY, 22, Math.PI - thetaRad, Math.PI);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(249,115,22,0.45)'; ctx.fill();
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // Draggable handle at Alexandria
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(alX, alY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
 
       // Central angle wedge θ at Earth's center
       ctx.beginPath();
       ctx.moveTo(ex, ey);
-      ctx.arc(ex, ey, 46, -thetaRad, 0);
+      ctx.arc(ex, ey, 48, -thetaRad, 0);
       ctx.closePath();
       ctx.fillStyle = 'rgba(249,115,22,0.38)'; ctx.fill();
       ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.4; ctx.stroke();
 
       ctx.fillStyle = '#f97316'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(`θ = ${eratoAngleDeg.toFixed(1)}°`, ex + 52, ey - Math.max(6, Math.sin(thetaRad * 0.5) * 46));
+      ctx.fillText(`θ = ${eratoAngleDeg.toFixed(1)}°`, ex + 54, ey - Math.max(8, Math.sin(thetaRad * 0.5) * 48));
       ctx.fillStyle = '#ef4444';
-      ctx.fillText(`Alexandria (${eratoAngleDeg.toFixed(1)}° shadow!)`, tipX + 10, tipY - 8);
+      ctx.fillText(`Alexandria (${eratoAngleDeg.toFixed(1)}° shadow — drag me!)`, tipX + 10, tipY - 8);
       ctx.restore();
 
       // Floating Eratosthenes Math Card (top-right)
@@ -367,18 +380,19 @@ window.AstroModules.retrograde = (() => {
       const circKm = Math.round(frac * distKm);
       ctx.save();
       ctx.fillStyle = c.cardBg; ctx.strokeStyle = c.cardBorder; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, 165, 10); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, 172, 10); ctx.fill(); ctx.stroke();
       ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'center';
       ctx.fillText("Eratosthenes' Calculation", boxX + boxW / 2, boxY + 22);
       ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = '#f97316';
-      ctx.fillText(`Angle θ = ${eratoAngleDeg.toFixed(1)}°`, boxX + boxW / 2, boxY + 48);
+      ctx.fillText(`Shadow Angle θ = ${eratoAngleDeg.toFixed(1)}°`, boxX + boxW / 2, boxY + 48);
       ctx.font = '12px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = c.fg;
       ctx.fillText(`360° / ${eratoAngleDeg.toFixed(1)}° = ${frac.toFixed(1)} slices`, boxX + boxW / 2, boxY + 72);
       ctx.fillText(`City distance = ${distKm.toLocaleString()} km`, boxX + boxW / 2, boxY + 94);
       ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = '#22c55e';
       ctx.fillText(`Earth ≈ ${circKm.toLocaleString()} km`, boxX + boxW / 2, boxY + 122);
       ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.muted;
-      ctx.fillText('(Real Earth ≈ 40,075 km!)', boxX + boxW / 2, boxY + 144);
+      ctx.fillText('Same θ at center & obelisk!', boxX + boxW / 2, boxY + 144);
+      ctx.fillText('(Real Earth ≈ 40,075 km)', boxX + boxW / 2, boxY + 160);
       ctx.restore();
     }
 
@@ -386,7 +400,7 @@ window.AstroModules.retrograde = (() => {
     ctx.fillStyle = c.muted; ctx.textAlign = 'left';
     ctx.fillText(
       mode === 'eratosthenes'
-        ? 'Use the slider below to move Alexandria north/south and watch the shadow angle θ change!'
+        ? 'Drag Alexandria along Earth (or use slider below) to change shadow angle θ!'
         : 'Drag to rotate 3D view  •  Watch Earth overtake Mars or switch to Galileo\'s Phases of Venus',
       14,
       h - 14
@@ -458,9 +472,28 @@ window.AstroModules.retrograde = (() => {
       });
     });
 
-    canvas.addEventListener('pointerdown', (e) => { draggingCam = true; lastPtrX = e.clientX; lastPtrY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    const updateEratoFromPointer = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const ex = (r.width < 580 ? r.width * 0.42 : r.width * 0.36);
+      const ey = r.height * 0.56;
+      const ang = -Math.atan2(e.clientY - r.top - ey, e.clientX - r.left - ex);
+      const deg = Math.max(2, Math.min(35, (ang * 180) / Math.PI));
+      eratoAngleDeg = deg;
+      if (els.eratoSlider) els.eratoSlider.value = deg.toFixed(1);
+      if (els.eratoVal) els.eratoVal.textContent = `${deg.toFixed(1)}°`;
+      render();
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      draggingCam = true;
+      lastPtrX = e.clientX;
+      lastPtrY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+      if (mode === 'eratosthenes') updateEratoFromPointer(e);
+    });
     canvas.addEventListener('pointermove', (e) => {
       if (!draggingCam) return;
+      if (mode === 'eratosthenes') { updateEratoFromPointer(e); return; }
       camYaw += (e.clientX - lastPtrX) * 0.009;
       camPitch = Math.max(0.15, Math.min(1.5, camPitch + (e.clientY - lastPtrY) * 0.009));
       lastPtrX = e.clientX; lastPtrY = e.clientY;
