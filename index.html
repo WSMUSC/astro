@@ -51,7 +51,10 @@
           <button id="mp-toggleSync" type="button" class="btn btn-secondary">Spin: Synchronous (Real 27⅓ d)</button>
         </div>
         <div class="toolbar-group">
-          <span class="preset-label">Drag the Moon in the orbit or click any of the 8 phases below</span>
+          <label class="inline-label">Speed
+            <input id="mp-speed" type="range" min="0.15" max="3" step="0.05" value="0.65" style="width: 95px;" />
+            <span id="mp-speedVal" class="mono muted" style="min-width: 56px;">0.65 d/s</span>
+          </label>
         </div>
       </div>
 
@@ -59,8 +62,8 @@
         <article class="card panel">
           <div class="panel-head">
             <div>
-              <h2>Top-Down Orbit: Half the Moon Is Always Sunlit</h2>
-              <p class="panel-sub">Sunlight arrives from the right (matching your study sheet). Phases depend on how much of the lit half faces Earth.</p>
+              <h2>Top-Down Orbit: Earth Spins Fast, Moon Moves Slowly</h2>
+              <p class="panel-sub">Watch the green dot ("You") spin through Noon → Sunset → Midnight → Sunrise while the Moon barely moves—so you see the same phase all night!</p>
             </div>
             <span id="mp-dayVal" class="mono muted">Day 3.7 / 29.5</span>
           </div>

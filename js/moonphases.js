@@ -15,7 +15,7 @@ window.AstroModules.moonphases = (() => {
 
   let lunarDay = 3.7; // Start at Waxing Crescent so lit/unlit geometry is immediately obvious
   let playing = true;
-  let speed = 4.0;
+  let speed = 0.65; // Calm ~1.5s per Earth day so you can watch Earth spin through day & night!
   let southernHemi = false;
   let syncRotation = true; // true = Real (rotates once per orbit -> same side faces Earth); false = No spin (would show all sides!)
   let dragging = false;
@@ -131,15 +131,57 @@ window.AstroModules.moonphases = (() => {
     });
     orbitCtx.restore();
 
-    // Earth in center (right half sunlit, left half dark)
-    const earthR = 19;
+    // Earth in center (right half sunlit, left half dark) + spinning CCW once per day!
+    const earthR = 23;
+    const earthSpinAng = -(lunarDay * Math.PI * 2); // 1 full CCW turn per day!
     orbitCtx.save();
     orbitCtx.beginPath(); orbitCtx.arc(cx, cy, earthR, 0, Math.PI * 2); orbitCtx.fillStyle = c.earthDark; orbitCtx.fill();
     orbitCtx.beginPath(); orbitCtx.arc(cx, cy, earthR, -Math.PI / 2, Math.PI / 2); orbitCtx.closePath(); orbitCtx.fillStyle = c.earthLit; orbitCtx.fill();
-    orbitCtx.font = '600 11.5px system-ui, sans-serif';
-    orbitCtx.fillStyle = c.fg;
+
+    // Rotating longitude spokes + subtle continents so Earth's spin is unmistakably visible
+    orbitCtx.save();
+    orbitCtx.beginPath(); orbitCtx.arc(cx, cy, earthR, 0, Math.PI * 2); orbitCtx.clip();
+    orbitCtx.translate(cx, cy);
+    orbitCtx.rotate(earthSpinAng);
+    orbitCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+    orbitCtx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      orbitCtx.beginPath();
+      orbitCtx.moveTo(0, 0);
+      orbitCtx.lineTo(Math.cos(a) * earthR, Math.sin(a) * earthR);
+      orbitCtx.stroke();
+    }
+    // Subtle rotating green landmass patches
+    orbitCtx.fillStyle = 'rgba(34,197,94,0.45)';
+    orbitCtx.beginPath(); orbitCtx.arc(9, -6, 6, 0, Math.PI * 2); orbitCtx.fill();
+    orbitCtx.beginPath(); orbitCtx.arc(-8, 7, 5, 0, Math.PI * 2); orbitCtx.fill();
+    orbitCtx.restore();
+
+    // Rim around Earth
+    orbitCtx.strokeStyle = c.orbit;
+    orbitCtx.lineWidth = 1.2;
+    orbitCtx.beginPath(); orbitCtx.arc(cx, cy, earthR, 0, Math.PI * 2); orbitCtx.stroke();
+
+    // Observer pin ("You") riding on Earth's spinning surface
+    const obsX = cx + Math.cos(earthSpinAng) * earthR;
+    const obsY = cy + Math.sin(earthSpinAng) * earthR;
+    orbitCtx.fillStyle = '#22c55e';
+    orbitCtx.beginPath(); orbitCtx.arc(obsX, obsY, 4.2, 0, Math.PI * 2); orbitCtx.fill();
+    orbitCtx.strokeStyle = '#ffffff';
+    orbitCtx.lineWidth = 1.2;
+    orbitCtx.stroke();
+
+    // Subtle Noon / Sunset / Midnight / Sunrise time cues around Earth
+    orbitCtx.font = '10.5px system-ui, sans-serif';
+    orbitCtx.fillStyle = c.muted;
     orbitCtx.textAlign = 'center';
-    orbitCtx.fillText('Earth', cx, cy + earthR + 15);
+    orbitCtx.fillText('Sunset', cx, cy - earthR - 6);
+    orbitCtx.fillText('Sunrise', cx, cy + earthR + 13);
+    orbitCtx.textAlign = 'right';
+    orbitCtx.fillText('Midnight', cx - earthR - 6, cy + 4);
+    orbitCtx.textAlign = 'left';
+    orbitCtx.fillText('Noon', cx + earthR + 6, cy + 4);
     orbitCtx.restore();
 
     // Current Moon position (CCW from right: angle = -phaseRad)
@@ -147,12 +189,23 @@ window.AstroModules.moonphases = (() => {
     const my = cy + Math.sin(-phaseRad) * orbitR;
     const moonR = 12;
 
-    // Sight line from Earth to Moon (shows which half faces Earth!)
+    // Check if Moon is above the spinning observer's horizon: dot(obsNormal, toMoon) > 0
+    const moonDirX = Math.cos(-phaseRad);
+    const moonDirY = Math.sin(-phaseRad);
+    const obsDirX = Math.cos(earthSpinAng);
+    const obsDirY = Math.sin(earthSpinAng);
+    const moonAboveHorizon = (obsDirX * moonDirX + obsDirY * moonDirY) > 0;
+
+    // Sight line from observer to Moon when visible in their sky, otherwise faint dashed Earth-Moon line
     orbitCtx.save();
-    orbitCtx.setLineDash([3, 3]);
-    orbitCtx.strokeStyle = c.accent;
-    orbitCtx.lineWidth = 1.4;
-    orbitCtx.beginPath(); orbitCtx.moveTo(cx, cy); orbitCtx.lineTo(mx, my); orbitCtx.stroke();
+    orbitCtx.setLineDash(moonAboveHorizon ? [] : [3, 4]);
+    orbitCtx.strokeStyle = moonAboveHorizon ? 'rgba(34,197,94,0.65)' : c.accent;
+    orbitCtx.lineWidth = moonAboveHorizon ? 1.8 : 1.1;
+    orbitCtx.globalAlpha = moonAboveHorizon ? 1 : 0.45;
+    orbitCtx.beginPath();
+    orbitCtx.moveTo(moonAboveHorizon ? obsX : cx, moonAboveHorizon ? obsY : cy);
+    orbitCtx.lineTo(mx, my);
+    orbitCtx.stroke();
     orbitCtx.restore();
 
     // Moon body: right half is ALWAYS sunlit (facing Sun on right)!
@@ -179,8 +232,8 @@ window.AstroModules.moonphases = (() => {
     orbitCtx.textAlign = 'left';
     orbitCtx.fillText(
       syncRotation
-        ? '● Red dot always faces Earth (spins once per 27⅓ d orbit)'
-        : '● If Moon didn\'t spin, red dot would face away on the far side!',
+        ? '● Green dot = You spinning (1 day/turn)  •  ● Red dot = Moon near side'
+        : '● Green dot = You spinning  •  ● Red dot = If Moon didn\'t spin',
       12,
       h - 12
     );
@@ -303,6 +356,8 @@ window.AstroModules.moonphases = (() => {
       toggleSync: document.getElementById('mp-toggleSync'),
       toggleHemi: document.getElementById('mp-toggleHemi'),
       slider: document.getElementById('mp-slider'),
+      speedSlider: document.getElementById('mp-speed'),
+      speedVal: document.getElementById('mp-speedVal'),
       dayVal: document.getElementById('mp-dayVal'),
       illumVal: document.getElementById('mp-illumVal'),
       title: document.getElementById('mp-title'),
@@ -329,6 +384,12 @@ window.AstroModules.moonphases = (() => {
       render();
     });
     els.slider.addEventListener('input', () => { playing = false; els.togglePlay.textContent = 'Play'; lunarDay = Number(els.slider.value); render(); });
+    if (els.speedSlider) {
+      els.speedSlider.addEventListener('input', () => {
+        speed = Number(els.speedSlider.value);
+        if (els.speedVal) els.speedVal.textContent = `${speed.toFixed(2)} d/s`;
+      });
+    }
 
     const setFromPointer = (e) => {
       const r = orbitCanvas.getBoundingClientRect();
