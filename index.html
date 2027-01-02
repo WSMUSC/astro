@@ -171,51 +171,37 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="se-togglePlay" type="button" class="btn btn-primary">Pause</button>
-          <span class="preset-label">Jump to:</span>
+          <button id="se-toggleFocus" type="button" class="btn btn-secondary">Focus: Earth Close-Up</button>
+          <button data-se-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-se-cam="top" type="button" class="btn btn-chip">Top-Down</button>
+          <button data-se-cam="side" type="button" class="btn btn-chip">Side View</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="preset-label">Jump:</span>
           <button data-se-day="80" type="button" class="btn btn-chip">Mar Equinox</button>
-          <button data-se-day="172" type="button" class="btn btn-chip">Jun Solstice (Summer N.)</button>
+          <button data-se-day="172" type="button" class="btn btn-chip">Jun Solstice</button>
           <button data-se-day="265" type="button" class="btn btn-chip">Sep Equinox</button>
-          <button data-se-day="355" type="button" class="btn btn-chip">Dec Solstice (Winter N.)</button>
+          <button data-se-day="355" type="button" class="btn btn-chip">Dec Solstice</button>
           <button data-se-day="3" type="button" class="btn btn-chip">Perihelion (Jan)</button>
           <button data-se-day="185" type="button" class="btn btn-chip">Aphelion (Jul)</button>
         </div>
       </div>
 
-      <div class="two-col-grid">
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Earth's Tilted Axis Around the Sun</h2>
-              <p class="panel-sub">Earth's axis stays pointed in the same direction all year. Seasons come from tilt—NOT distance!</p>
-            </div>
-            <span id="se-dateBadge" class="badge">Jun 21</span>
-          </div>
-          <div id="se-orbitWrap" class="canvas-wrap">
-            <canvas id="se-orbitCanvas" style="height: 280px;"></canvas>
-          </div>
+      <article class="card panel">
+        <div id="se-stageWrap" class="canvas-wrap">
+          <canvas id="se-stageCanvas" class="draggable" style="height: 440px;"></canvas>
+        </div>
+        <div class="two-col-grid" style="gap: 12px;">
           <div class="slider-group">
             <div class="slider-row">
               <label for="se-daySlider">Day of Year</label>
-              <span id="se-dayVal" class="mono muted">Day 172 / 365</span>
+              <span id="se-dayVal" class="mono muted">Jun 21 (Day 172)</span>
             </div>
             <input id="se-daySlider" type="range" min="0" max="365" step="1" value="172" />
           </div>
-        </article>
-
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Sunlight Angle &amp; Axial Tilt Lab</h2>
-              <p class="panel-sub">Try dragging Axial Tilt to 0°—without tilt, there are no seasons at all!</p>
-            </div>
-            <span id="se-seasonTag" class="mono muted">N. Summer</span>
-          </div>
-          <div id="se-beamWrap" class="canvas-wrap">
-            <canvas id="se-beamCanvas" style="height: 235px;"></canvas>
-          </div>
           <div class="slider-group">
             <div class="slider-row">
-              <label for="se-tiltSlider">Axial Tilt (Experiment: 0°–45°)</label>
+              <label for="se-tiltSlider">Axial Tilt (Try 0°!)</label>
               <div class="inline-meta">
                 <span id="se-tiltVal" class="mono muted">23.5°</span>
                 <button id="se-resetTilt" type="button" class="btn btn-mini">Reset 23.5°</button>
@@ -223,94 +209,67 @@
             </div>
             <input id="se-tiltSlider" type="range" min="0" max="45" step="0.5" value="23.5" />
           </div>
-          <div class="decoder-grid">
-            <div class="decoder-box">
-              <span class="decoder-label">Sun Overhead &amp; Daylight</span>
-              <strong id="se-overheadVal" class="decoder-val">23.5° N</strong>
-              <span id="se-daylightVal" class="decoder-hint">40° N: 15.0 h • 40° S: 9.0 h</span>
-            </div>
-            <div class="decoder-box">
-              <span class="decoder-label">Distance to Sun</span>
-              <strong id="se-distVal" class="decoder-val">1.016 AU</strong>
-              <span id="se-distHint" class="decoder-hint">Near Aphelion (Jul!)</span>
-            </div>
-          </div>
-        </article>
-      </div>
+        </div>
+      </article>
 
       <div class="guide-grid">
         <article class="card guide-card">
           <h3>Solstices (Jun 21–22 &amp; Dec 21–22)</h3>
-          <p><strong>Summer Solstice (Jun 21–22):</strong> Sun overhead at <strong>23.5° N</strong>, longest day in N. Hemisphere. <strong>Winter Solstice (Dec 21–22):</strong> overhead at <strong>23.5° S</strong>, shortest day in N. Hemisphere.</p>
+          <p><strong>Summer Solstice:</strong> Sun overhead at <strong>23.5° N</strong>, longest day in N. Hemisphere. <strong>Winter Solstice:</strong> overhead at <strong>23.5° S</strong>, shortest day in N. Hemisphere.</p>
         </article>
         <article class="card guide-card">
           <h3>Equinoxes (Mar 21 &amp; Sep 22–23)</h3>
           <p>The Sun is directly overhead at the <strong>Equator (0°)</strong>, giving roughly <strong>12 hours of daylight everywhere</strong> on Earth.</p>
         </article>
         <article class="card guide-card">
-          <h3>Perihelion vs. Aphelion</h3>
-          <p>Earth is actually <strong>closest to the Sun in January (Perihelion)</strong> and <strong>farthest in July (Aphelion)</strong>—proving distance is NOT what causes our seasons!</p>
+          <h3>Why NOT Distance?</h3>
+          <p>Earth is <strong>closest to the Sun in January (Perihelion)</strong> and <strong>farthest in July (Aphelion)</strong>—proving our <strong>23.5° tilt</strong> (not distance) causes seasons!</p>
         </article>
       </div>
     </section>
 
     <!-- TAB 4: SOLAR VS SIDEREAL DAY & MONTH (Ch. 22.2) -->
     <section id="tab-days" class="tab-panel">
-      <div class="two-col-grid">
-        <article class="card panel">
-          <div>
-            <h2>Solar Day (24 h) vs. Sidereal Day (23 h 56 m 4 s)</h2>
-            <p class="panel-sub">Step through 1 → 2 → 3 to see the orange +1° extra rotation Earth needs after a 360° spin.</p>
-          </div>
-          <div class="toolbar-group">
-            <button id="dy-dayPlay" type="button" class="btn btn-mini">Pause</button>
-            <button id="dy-dayStart" type="button" class="btn btn-mini">1. Start</button>
-            <button id="dy-daySidereal" type="button" class="btn btn-mini">2. Sidereal (360°)</button>
-            <button id="dy-daySolar" type="button" class="btn btn-mini">3. Solar (24h)</button>
-          </div>
-          <div id="dy-dayWrap" class="canvas-wrap">
-            <canvas id="dy-dayCanvas" style="height: 255px;"></canvas>
-          </div>
-          <input id="dy-daySlider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Solar vs Sidereal Day" />
-          <div id="dy-dayStatus" class="quiz-feedback"></div>
-        </article>
-
-        <article class="card panel">
-          <div>
-            <h2>Synodic Month (29½ d) vs. Sidereal Month (27⅓ d)</h2>
-            <p class="panel-sub">Exact same reason! After a 360° lunar orbit, the Moon needs ~2.2 extra days to realign with the Sun.</p>
-          </div>
-          <div class="toolbar-group">
-            <button id="dy-monthPlay" type="button" class="btn btn-mini">Pause</button>
-            <button id="dy-monthStart" type="button" class="btn btn-mini">1. Start</button>
-            <button id="dy-monthSidereal" type="button" class="btn btn-mini">2. Sidereal (27⅓d)</button>
-            <button id="dy-monthSynodic" type="button" class="btn btn-mini">3. Synodic (29½d)</button>
-          </div>
-          <div id="dy-monthWrap" class="canvas-wrap">
-            <canvas id="dy-monthCanvas" style="height: 255px;"></canvas>
-          </div>
-          <input id="dy-monthSlider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Synodic vs Sidereal Month" />
-          <div id="dy-monthStatus" class="quiz-feedback"></div>
-        </article>
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="dy-play" type="button" class="btn btn-primary">Pause</button>
+          <button id="dy-modeDay" type="button" class="btn btn-chip active-chip">Solar vs. Sidereal Day</button>
+          <button id="dy-modeMonth" type="button" class="btn btn-chip">Synodic vs. Sidereal Month</button>
+          <button data-dy-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-dy-cam="top" type="button" class="btn btn-chip">Top-Down</button>
+        </div>
+        <div class="toolbar-group">
+          <button id="dy-step1" type="button" class="btn btn-mini">1. Start</button>
+          <button id="dy-step2" type="button" class="btn btn-mini">2. Sidereal (23h 56m)</button>
+          <button id="dy-step3" type="button" class="btn btn-mini">3. Solar (24h)</button>
+        </div>
       </div>
+
+      <article class="card panel">
+        <div id="dy-stageWrap" class="canvas-wrap">
+          <canvas id="dy-stageCanvas" class="draggable" style="height: 420px;"></canvas>
+        </div>
+        <input id="dy-slider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Solar vs Sidereal timeline" />
+        <div id="dy-status" class="quiz-feedback"></div>
+      </article>
 
       <div class="guide-grid">
         <article class="card guide-card">
           <h3>Rotation vs. Revolution vs. Precession</h3>
-          <p><strong>Rotation:</strong> spinning on an axis (causes day &amp; night). <strong>Revolution:</strong> orbiting another body (Earth's year). <strong>Precession:</strong> slow 26,000-year wobble of Earth's axis.</p>
+          <p><strong>Rotation:</strong> spin on axis (day &amp; night). <strong>Revolution:</strong> orbit another body (year). <strong>Precession:</strong> slow 26,000-year wobble of Earth's axis.</p>
         </article>
         <article class="card guide-card">
           <h3>Perihelion/Aphelion vs. Perigee/Apogee</h3>
-          <p><strong>Helio = Sun:</strong> Perihelion (closest, Jan) &amp; Aphelion (farthest, Jul). <strong>Geo = Earth:</strong> Perigee (Moon closest to Earth) &amp; Apogee (Moon farthest from Earth).</p>
+          <p><strong>Helio = Sun:</strong> Perihelion (closest, Jan) &amp; Aphelion (farthest, Jul). <strong>Geo = Earth:</strong> Perigee (Moon closest) &amp; Apogee (Moon farthest).</p>
         </article>
         <article class="card guide-card">
-          <h3>Why Both Solar &amp; Synodic Are Longer</h3>
-          <p>Because Earth revolves around the Sun in the <strong>same direction</strong> (counter-clockwise) as Earth spins and the Moon orbits, catching back up to the Sun always takes a little extra turn!</p>
+          <h3>Why Solar &amp; Synodic Are Longer</h3>
+          <p>Because Earth moves forward around the Sun in the <strong>same direction</strong> it spins and the Moon orbits, catching back up to the Sun always requires a tiny extra turn!</p>
         </article>
       </div>
     </section>
 
-    <!-- TAB 3: RETROGRADE MOTION & PHASES OF VENUS (Ch. 22.1) -->
+    <!-- TAB 5: RETROGRADE MOTION & PHASES OF VENUS (Ch. 22.1) -->
     <section id="tab-retrograde" class="tab-panel">
       <div class="card toolbar">
         <div class="toolbar-group">
@@ -318,45 +277,26 @@
           <button id="rt-reset" type="button" class="btn btn-secondary">Reset Trail</button>
           <button id="rt-modeMars" type="button" class="btn btn-chip active-chip">Retrograde Motion (Mars)</button>
           <button id="rt-modeVenus" type="button" class="btn btn-chip">Galileo's Phases of Venus</button>
+          <button data-rt-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-rt-cam="top" type="button" class="btn btn-chip">Top-Down</button>
         </div>
         <div class="toolbar-group">
           <label class="inline-label">Speed
-            <input id="rt-speed" type="range" min="0.2" max="3" step="0.1" value="1" style="width: 100px;" />
+            <input id="rt-speed" type="range" min="0.2" max="3" step="0.1" value="1" style="width: 95px;" />
           </label>
         </div>
       </div>
 
-      <div class="two-col-grid">
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2 id="rt-leftTitle">Heliocentric Orbits: Earth Overtakes Mars</h2>
-              <p id="rt-leftSub" class="panel-sub">Earth orbits faster (inner track) than Mars (outer track), creating an apparent backward loop.</p>
-            </div>
-            <span id="rt-statusBadge" class="badge">Prograde (Forward)</span>
-          </div>
-          <div id="rt-orbitWrap" class="canvas-wrap">
-            <canvas id="rt-orbitCanvas" style="height: 295px;"></canvas>
-          </div>
-        </article>
-
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2 id="rt-rightTitle">Mars Path Against Background Stars</h2>
-              <p id="rt-rightSub" class="panel-sub">Line of sight from Earth through Mars projected onto the distant starfield.</p>
-            </div>
-          </div>
-          <div id="rt-viewWrap" class="canvas-wrap">
-            <canvas id="rt-viewCanvas" style="height: 295px;"></canvas>
-          </div>
-        </article>
-      </div>
+      <article class="card panel">
+        <div id="rt-stageWrap" class="canvas-wrap">
+          <canvas id="rt-stageCanvas" class="draggable" style="height: 440px;"></canvas>
+        </div>
+      </article>
 
       <div class="guide-grid">
         <article class="card guide-card">
           <h3>Geocentric vs. Heliocentric</h3>
-          <p><strong>Geocentric</strong> (Aristotle, Ptolemy): Earth fixed at center; used epicycles to explain retrograde motion. <strong>Heliocentric</strong> (Aristarchus, Copernicus): Sun at center; retrograde happens naturally when Earth overtakes Mars.</p>
+          <p><strong>Geocentric</strong> (Aristotle, Ptolemy): Earth fixed at center; used epicycles. <strong>Heliocentric</strong> (Aristarchus, Copernicus): Sun at center; retrograde happens naturally as Earth overtakes Mars.</p>
         </article>
         <article class="card guide-card">
           <h3>Galileo's Telescope Proof</h3>
@@ -364,63 +304,45 @@
         </article>
         <article class="card guide-card">
           <h3>Why People Believed Geocentric</h3>
-          <p>Earth doesn't feel like it's moving, everything looks like it goes around Earth, Ptolemy's model predicted retrograde motion, religious tradition, and no visible <strong>stellar parallax</strong> without telescopes.</p>
+          <p>Earth doesn't feel like it's moving, everything looks like it goes around Earth, Ptolemy predicted retrograde motion, religious tradition, and no visible <strong>stellar parallax</strong> without telescopes.</p>
         </article>
       </div>
     </section>
 
-    <!-- TAB 4: KEPLER'S LAWS & NEWTON'S GRAVITY (Ch. 22.1) -->
+    <!-- TAB 6: KEPLER'S LAWS & NEWTON'S GRAVITY (Ch. 22.1) -->
     <section id="tab-kepler" class="tab-panel">
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="kp-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button data-kp-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-kp-cam="top" type="button" class="btn btn-chip">Top-Down</button>
           <span class="preset-label">Presets:</span>
           <button data-kp-e="0" data-kp-d="1" type="button" class="btn btn-chip">Circle (e = 0)</button>
           <button data-kp-e="0.09" data-kp-d="1.52" type="button" class="btn btn-chip">Mars (1.52 AU)</button>
-          <button data-kp-e="0.55" data-kp-d="2.5" type="button" class="btn btn-chip">Elliptical Orbit</button>
+          <button data-kp-e="0.55" data-kp-d="2.5" type="button" class="btn btn-chip">Elliptical</button>
           <button data-kp-e="0.72" data-kp-d="4" type="button" class="btn btn-chip">Comet-like (e = 0.72)</button>
         </div>
       </div>
 
-      <div class="main-grid">
-        <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Kepler's 1st &amp; 2nd Laws: Ellipses &amp; Equal Areas</h2>
-              <p class="panel-sub">Sun sits at one focus. Equal time intervals sweep equal shaded areas—faster near Perihelion, slower near Aphelion.</p>
+      <article class="card panel">
+        <div id="kp-stageWrap" class="canvas-wrap">
+          <canvas id="kp-stageCanvas" class="draggable" style="height: 420px;"></canvas>
+        </div>
+        <div class="guide-grid" style="gap: 12px;">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="kp-eccSlider">Eccentricity (Shape)</label>
+              <span id="kp-eccVal" class="mono muted">e = 0.55</span>
             </div>
-            <span id="kp-speedBadge" class="badge">Speed: 1.00×</span>
+            <input id="kp-eccSlider" type="range" min="0" max="0.75" step="0.01" value="0.55" />
           </div>
-          <div id="kp-wrap" class="canvas-wrap">
-            <canvas id="kp-canvas" style="height: 300px;"></canvas>
-          </div>
-          <div class="two-col-grid" style="gap: 12px;">
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="kp-eccSlider">Eccentricity (Shape)</label>
-                <span id="kp-eccVal" class="mono muted">e = 0.55</span>
-              </div>
-              <input id="kp-eccSlider" type="range" min="0" max="0.75" step="0.01" value="0.55" />
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="kp-auSlider">Distance d (T² = d³)</label>
+              <span id="kp-auVal" class="mono muted">d = 1.52 AU</span>
             </div>
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="kp-auSlider">Semi-Major Axis (d in AU)</label>
-                <span id="kp-auVal" class="mono muted">d = 1.52 AU</span>
-              </div>
-              <input id="kp-auSlider" type="range" min="0.39" max="10" step="0.01" value="1.52" />
-            </div>
-          </div>
-        </article>
-
-        <aside class="right-col">
-          <article class="card panel">
-            <h2>Kepler's 3rd Law: T² = d³</h2>
-            <p class="panel-sub">1 AU = average Earth–Sun distance ≈ 150 million km.</p>
-            <div class="formula-box">
-              <div class="mono" id="kp-eqLine">d = 1.52 AU → d³ = 3.51</div>
-              <div class="mono formula-big" id="kp-tLine">T = √d³ = 1.87 years</div>
-            </div>
-            <div class="preset-bar" style="border-top: none; padding-top: 4px;">
+            <input id="kp-auSlider" type="range" min="0.39" max="10" step="0.01" value="1.52" />
+            <div class="toolbar-group" style="margin-top: 4px;">
               <button data-kp-planet="0.39" type="button" class="btn btn-mini">Mercury</button>
               <button data-kp-planet="0.72" type="button" class="btn btn-mini">Venus</button>
               <button data-kp-planet="1.00" type="button" class="btn btn-mini">Earth</button>
@@ -428,58 +350,53 @@
               <button data-kp-planet="5.20" type="button" class="btn btn-mini">Jupiter</button>
               <button data-kp-planet="9.54" type="button" class="btn btn-mini">Saturn</button>
             </div>
-          </article>
-
-          <article class="card panel">
-            <h2>Newton's Law of Gravity (1 / d²)</h2>
-            <p class="panel-sub">Gravity gets stronger with more mass and drops with the square of distance (3× distance → 1/9 force).</p>
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="kp-gravDist">Distance multiplier</label>
-                <span id="kp-gravDistVal" class="mono muted">3× distance</span>
-              </div>
-              <input id="kp-gravDist" type="range" min="1" max="5" step="0.5" value="3" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="kp-gravDist">Newton Gravity (1 / d²)</label>
+              <span id="kp-gravDistVal" class="mono muted">3× distance</span>
             </div>
-            <div class="grav-meter-wrap">
-              <div class="grav-bar-bg"><div id="kp-gravBar" class="grav-bar"></div></div>
-              <div id="kp-gravText" class="mono" style="margin-top: 6px;">Force = 1 / 9 = 11.1%</div>
-            </div>
-            <p class="panel-sub" style="margin-top: 6px;"><strong>Mass vs. Weight:</strong> Mass stays the same everywhere; Weight (N) = mass × g changes with gravity.</p>
-          </article>
-        </aside>
-      </div>
+            <input id="kp-gravDist" type="range" min="1" max="5" step="0.5" value="3" />
+            <div class="grav-bar-bg"><div id="kp-gravBar" class="grav-bar"></div></div>
+            <div id="kp-gravText" class="mono muted">Force = 1 / 9 = 11.1%</div>
+          </div>
+        </div>
+      </article>
     </section>
 
-    <!-- TAB 5: PLANETS, MOONS & COMETS (Ch. 23) -->
+    <!-- TAB 7: PLANETS, MOONS & COMETS (Ch. 23) -->
     <section id="tab-planets" class="tab-panel">
+      <div class="card toolbar">
+        <div class="toolbar-group">
+          <button id="cm-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button data-cm-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-cm-cam="top" type="button" class="btn btn-chip">Top-Down</button>
+          <button data-cm-cam="side" type="button" class="btn btn-chip">Side View</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="preset-label">Filter Planets:</span>
+          <button data-pl-filter="all" type="button" class="btn btn-mini active-chip">All (9)</button>
+          <button data-pl-filter="terrestrial" type="button" class="btn btn-mini">Terrestrial (Inner)</button>
+          <button data-pl-filter="jovian" type="button" class="btn btn-mini">Jovian (Outer)</button>
+        </div>
+      </div>
+
+      <!-- One Big 3D Solar System & Halley's Comet Stage -->
+      <article class="card panel">
+        <div id="cm-stageWrap" class="canvas-wrap">
+          <canvas id="cm-stageCanvas" class="draggable" style="height: 420px;"></canvas>
+        </div>
+      </article>
+
+      <!-- Planet Explorer -->
+      <article class="card panel">
+        <div id="pl-grid" class="planet-grid"></div>
+        <div id="pl-detail" class="planet-detail"></div>
+      </article>
+
       <div class="two-col-grid">
         <article class="card panel">
-          <div class="panel-head">
-            <div>
-              <h2>Comet Tail Simulator (Halley's Comet)</h2>
-              <p class="panel-sub">Both tails ALWAYS point away from the Sun: radiation pressure pushes the curved Dust Tail; solar wind pushes the straight Ion Tail.</p>
-            </div>
-            <button id="cm-togglePlay" type="button" class="btn btn-mini">Pause</button>
-          </div>
-          <div id="cm-wrap" class="canvas-wrap">
-            <canvas id="cm-canvas" style="height: 240px;"></canvas>
-          </div>
-          <div class="decoder-grid">
-            <div class="decoder-box">
-              <span class="decoder-label">Short-Period Comets</span>
-              <strong class="decoder-val">Kuiper Belt</strong>
-              <span class="decoder-hint">Beyond Neptune, near planets' plane (Halley: 76 y, next 2061)</span>
-            </div>
-            <div class="decoder-box">
-              <span class="decoder-label">Long-Period Comets</span>
-              <strong class="decoder-val">Oort Cloud</strong>
-              <span class="decoder-hint">Sphere surrounding the whole solar system</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="card panel">
-          <h2>Solar System Formation &amp; Small Bodies</h2>
+          <h2>Solar System Formation: Nebular Theory</h2>
           <div class="nebular-steps">
             <div class="step-pill"><strong>1. Nebula</strong> — Cloud of gas &amp; dust starts to rotate and shrink</div>
             <div class="step-pill"><strong>2. Flattening</strong> — Spins faster and flattens into a rotating disk</div>
@@ -487,6 +404,9 @@
             <div class="step-pill"><strong>4. Accretion</strong> — Solid bits collide &amp; stick → planetesimals</div>
             <div class="step-pill"><strong>5. Planets</strong> — Planetesimals grow into rocky inner &amp; icy/gas outer planets</div>
           </div>
+        </article>
+        <article class="card panel">
+          <h2>Comets, Small Bodies &amp; Famous Missions</h2>
           <div class="small-bodies-row">
             <div class="mini-tag"><strong>Meteoroid</strong><br/>In space</div>
             <span class="arrow-sep">→</span>
@@ -494,38 +414,11 @@
             <span class="arrow-sep">→</span>
             <div class="mini-tag"><strong>Meteorite</strong><br/>Hits ground</div>
           </div>
-        </article>
-      </div>
-
-      <!-- Planet Explorer Table -->
-      <article class="card panel">
-        <div class="panel-head">
-          <div>
-            <h2>Chapter 23 Planet Explorer</h2>
-            <p class="panel-sub">Click any planet to inspect its textbook data, group traits, and notable moons.</p>
-          </div>
-          <div class="toolbar-group">
-            <button data-pl-filter="all" type="button" class="btn btn-mini active-chip">All (9)</button>
-            <button data-pl-filter="terrestrial" type="button" class="btn btn-mini">Terrestrial (Inner)</button>
-            <button data-pl-filter="jovian" type="button" class="btn btn-mini">Jovian (Outer)</button>
-          </div>
-        </div>
-        <div id="pl-grid" class="planet-grid"></div>
-        <div id="pl-detail" class="planet-detail"></div>
-      </article>
-
-      <div class="guide-grid">
-        <article class="card guide-card">
-          <h3>Terrestrial vs. Jovian</h3>
-          <p><strong>Terrestrial (Mercury–Mars):</strong> small, rocky/metal, high density (~5× water), slower spin, thin/no atmosphere, few moons, no rings.<br/><strong>Jovian (Jupiter–Neptune):</strong> huge, gas/ice + rocky core, low density (~1.5× water), faster spin, very thick H/He/CH₄/NH₃ atmosphere, many moons &amp; rings.</p>
-        </article>
-        <article class="card guide-card">
-          <h3>Famous Comet Missions</h3>
-          <p><strong>Shoemaker-Levy 9:</strong> hit Jupiter (1994). <strong>Deep Impact:</strong> hit comet Tempel 1 (2005). <strong>Stardust:</strong> brought comet sample to Earth (2006). <strong>Rosetta &amp; Philae:</strong> orbiter &amp; lander at comet 67P.</p>
-        </article>
-        <article class="card guide-card">
-          <h3>Active Volcanism &amp; Key Moons</h3>
-          <p><strong>Active volcanism:</strong> Earth, Io (Jupiter — tidal flexing), Triton (Neptune — retrograde, likely captured). <strong>Titan</strong> (Saturn) is bigger than Mercury with a dense atmosphere. <strong>Ganymede</strong> is Jupiter's largest moon.</p>
+          <p class="phase-desc" style="min-height: 0; margin-top: 4px;">
+            <strong>Kuiper Belt:</strong> beyond Neptune, short-period comets (Halley: 76 y, next 2061). <strong>Oort Cloud:</strong> sphere around whole solar system, long-period comets.<br/>
+            <strong>Missions:</strong> Shoemaker-Levy 9 (hit Jupiter 1994), Deep Impact (Tempel 1, 2005), Stardust (sample return 2006), Rosetta &amp; Philae (comet 67P).<br/>
+            <strong>Active Volcanism:</strong> Earth, Io (tidal flexing), Triton (retrograde, captured).
+          </p>
         </article>
       </div>
     </section>

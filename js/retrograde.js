@@ -1,259 +1,304 @@
 window.AstroModules = window.AstroModules || {};
 
 window.AstroModules.retrograde = (() => {
-  let mode = 'mars'; // 'mars' | 'venus'
+  let mode = 'mars'; // 'mars' (Retrograde Motion) | 'venus' (Galileo's Phases of Venus)
   let playing = true;
   let speed = 1.0;
   let simTime = 0;
   let trail = [];
 
-  let orbitCanvas, viewCanvas, orbitCtx, viewCtx;
+  let camYaw = -0.25;
+  let camPitch = 0.78;
+  let draggingCam = false;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+
+  let canvas, ctx;
   let els = {};
+
+  const stars = Array.from({ length: 70 }, (_, i) => {
+    const s1 = Math.sin(i * 12.9898) * 43758.5453;
+    const s2 = Math.sin(i * 78.233) * 24634.6345;
+    return { x: s1 - Math.floor(s1), y: s2 - Math.floor(s2), r: 0.7 + (i % 3) * 0.4, a: 0.25 + (s1 - Math.floor(s1)) * 0.5 };
+  });
 
   function getColors() {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     return {
-      bg: isLight ? '#f8fafc' : '#060a13',
-      skyBg: '#050811',
+      isLight,
+      bg: isLight ? '#f1f5f9' : '#050811',
+      cardBg: isLight ? 'rgba(255,255,255,0.9)' : 'rgba(10,15,28,0.88)',
+      cardBorder: isLight ? '#cbd5e1' : '#334155',
       fg: isLight ? '#0f172a' : '#f1f5f9',
-      muted: isLight ? '#64748b' : '#94a3b8',
-      orbit: isLight ? 'rgba(30,41,59,0.28)' : 'rgba(148,163,184,0.3)',
-      sun: '#f59e0b',
+      muted: isLight ? '#475569' : '#94a3b8',
+      star: isLight ? 'rgba(100,116,139,0.22)' : 'rgba(226,232,240,0.6)',
+      orbit: isLight ? 'rgba(30,41,59,0.32)' : 'rgba(148,163,184,0.34)',
+      sunCore: '#f59e0b',
+      sunCenter: '#fef08a',
       earth: '#3b82f6',
       mars: '#ef4444',
-      venus: '#fbbf24',
-      sight: isLight ? 'rgba(239,68,68,0.45)' : 'rgba(248,113,113,0.5)'
+      venus: '#fbbf24'
     };
+  }
+
+  function project(wx, wy, wz, cx, cy) {
+    const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const x1 = wx * cyaw - wy * syaw;
+    const y1 = wx * syaw + wy * cyaw;
+    const depth = -y1 * cp + wz * sp;
+    const up = y1 * sp + wz * cp;
+    const fov = 820;
+    const scale = fov / (fov - depth);
+    return { x: cx + x1 * scale, y: cy - up * scale, depth, scale };
+  }
+
+  function drawOrbitRing(radius, cx, cy, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const a = (i / 80) * Math.PI * 2;
+      const p = project(Math.cos(a) * radius, Math.sin(a) * radius, 0, cx, cy);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   function render() {
     const c = getColors();
-    const ow = orbitCanvas.clientWidth || 440;
-    const oh = orbitCanvas.clientHeight || 295;
-    const vw = viewCanvas.clientWidth || 440;
-    const vh = viewCanvas.clientHeight || 295;
+    const w = canvas.clientWidth || 760;
+    const h = canvas.clientHeight || 440;
+    const compact = w < 580;
 
-    orbitCtx.fillStyle = c.bg;
-    orbitCtx.fillRect(0, 0, ow, oh);
-    viewCtx.fillStyle = c.skyBg;
-    viewCtx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, w, h);
 
-    const cx = ow * 0.5;
-    const cy = oh * 0.52;
+    ctx.save();
+    ctx.fillStyle = c.star;
+    for (const s of stars) {
+      ctx.globalAlpha = s.a;
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const cx = compact ? w * 0.44 : w * 0.36;
+    const cy = h * 0.53;
+    const maxR = Math.min(w * (compact ? 0.34 : 0.28), h * 0.39, 175);
+
+    const sunP = project(0, 0, 0, cx, cy);
+
+    // Floating inset box (right side of 3D stage!)
+    const boxW = compact ? 168 : 240;
+    const boxH = compact ? 162 : 205;
+    const boxX = w - boxW - 12;
+    const boxY = 12;
 
     if (mode === 'mars') {
-      const rEarth = Math.min(ow, oh) * 0.24;
-      const rMars = Math.min(ow, oh) * 0.39;
+      const rEarth = maxR * 0.62;
+      const rMars = maxR;
       const aEarth = simTime * 1.0;
-      const aMars = simTime * (1 / 1.88); // Mars period = 1.88 Earth years
+      const aMars = simTime / 1.88;
 
-      // Orbits
-      orbitCtx.strokeStyle = c.orbit;
-      orbitCtx.lineWidth = 1.2;
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, rEarth, 0, Math.PI * 2); orbitCtx.stroke();
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, rMars, 0, Math.PI * 2); orbitCtx.stroke();
+      drawOrbitRing(rEarth, cx, cy, 'rgba(59,130,246,0.45)');
+      drawOrbitRing(rMars, cx, cy, 'rgba(239,68,68,0.42)');
 
-      // Sun
-      orbitCtx.fillStyle = c.sun;
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, 13, 0, Math.PI * 2); orbitCtx.fill();
-
-      const ex = cx + Math.cos(-aEarth) * rEarth;
-      const ey = cy + Math.sin(-aEarth) * rEarth;
-      const mx = cx + Math.cos(-aMars) * rMars;
-      const my = cy + Math.sin(-aMars) * rMars;
-
-      // Line of sight from Earth through Mars
+      const ex = Math.cos(aEarth) * rEarth, ey = Math.sin(aEarth) * rEarth;
+      const mx = Math.cos(aMars) * rMars, my = Math.sin(aMars) * rMars;
       const sightAng = Math.atan2(my - ey, mx - ex);
-      orbitCtx.save();
-      orbitCtx.setLineDash([4, 4]);
-      orbitCtx.strokeStyle = c.sight;
-      orbitCtx.lineWidth = 1.5;
-      orbitCtx.beginPath();
-      orbitCtx.moveTo(ex, ey);
-      orbitCtx.lineTo(ex + Math.cos(sightAng) * 260, ey + Math.sin(sightAng) * 260);
-      orbitCtx.stroke();
-      orbitCtx.restore();
 
-      // Planets
-      orbitCtx.fillStyle = c.earth;
-      orbitCtx.beginPath(); orbitCtx.arc(ex, ey, 7, 0, Math.PI * 2); orbitCtx.fill();
-      orbitCtx.fillStyle = c.mars;
-      orbitCtx.beginPath(); orbitCtx.arc(mx, my, 6.5, 0, Math.PI * 2); orbitCtx.fill();
-
-      // Detect retrograde (apparent angular velocity d(sightAng)/dt > 0 in screen coords means moving backwards!)
-      const dtEps = 0.01;
-      const ex2 = cx + Math.cos(-(aEarth + dtEps)) * rEarth;
-      const ey2 = cy + Math.sin(-(aEarth + dtEps)) * rEarth;
-      const mx2 = cx + Math.cos(-(aMars + dtEps / 1.88)) * rMars;
-      const my2 = cy + Math.sin(-(aMars + dtEps / 1.88)) * rMars;
+      // Detect retrograde (d(sightAng)/dt < 0 in CCW math coords means moving backwards!)
+      const eps = 0.01;
+      const ex2 = Math.cos(aEarth + eps) * rEarth, ey2 = Math.sin(aEarth + eps) * rEarth;
+      const mx2 = Math.cos(aMars + eps / 1.88) * rMars, my2 = Math.sin(aMars + eps / 1.88) * rMars;
       let dAng = Math.atan2(my2 - ey2, mx2 - ex2) - sightAng;
-      if (dAng > Math.PI) dAng -= Math.PI * 2;
-      if (dAng < -Math.PI) dAng += Math.PI * 2;
-      const isRetro = dAng > 0;
+      while (dAng > Math.PI) dAng -= Math.PI * 2;
+      while (dAng < -Math.PI) dAng += Math.PI * 2;
+      const isRetro = dAng < 0;
 
-      els.statusBadge.textContent = isRetro ? 'Retrograde (Back)' : 'Prograde (Forward)';
-      els.statusBadge.style.borderColor = isRetro ? 'var(--warning)' : 'var(--border-strong)';
-      els.statusBadge.style.color = isRetro ? 'var(--warning)' : 'var(--muted)';
+      // 3D Line of sight ray from Earth through Mars out to stars
+      const eP = project(ex, ey, 0, cx, cy);
+      const mP = project(mx, my, 0, cx, cy);
+      const farP = project(ex + Math.cos(sightAng) * (maxR * 2.2), ey + Math.sin(sightAng) * (maxR * 2.2), 0, cx, cy);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = isRetro ? '#fbbf24' : 'rgba(248,113,113,0.65)';
+      ctx.lineWidth = isRetro ? 2 : 1.4;
+      ctx.beginPath(); ctx.moveTo(eP.x, eP.y); ctx.lineTo(farP.x, farP.y); ctx.stroke();
+      ctx.restore();
 
-      // Draw zoomed starfield projection on right canvas so the Retrograde S-loop is HUGE and unmistakable!
-      // Track continuous unwrapped ecliptic longitude relative to a 100° sliding window
-      const lon = -sightAng; // increases as Mars moves forward (prograde), decreases during retrograde
+      // Depth-sorted bodies
+      const bodies = [
+        { p: sunP, draw: () => {
+          const sr = 18 * sunP.scale;
+          const sg = ctx.createRadialGradient(sunP.x - 3, sunP.y - 3, 2, sunP.x, sunP.y, sr);
+          sg.addColorStop(0, c.sunCenter); sg.addColorStop(1, c.sunCore);
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunP.x, sunP.y, sr, 0, Math.PI * 2); ctx.fill();
+        }},
+        { p: eP, draw: () => {
+          ctx.fillStyle = c.earth; ctx.beginPath(); ctx.arc(eP.x, eP.y, 9 * eP.scale, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+          ctx.fillText('Earth', eP.x, eP.y + 18);
+        }},
+        { p: mP, draw: () => {
+          ctx.fillStyle = isRetro ? '#fbbf24' : c.mars; ctx.beginPath(); ctx.arc(mP.x, mP.y, 8 * mP.scale, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+          ctx.fillText('Mars', mP.x, mP.y + 17);
+        }}
+      ].sort((a, b) => a.p.depth - b.p.depth);
+      bodies.forEach((b) => b.draw());
+
+      // Track zoomed retrograde S-loop trail
       if (trail.length === 0) {
-        trail.push({ lon, rawY: 0, retro: isRetro });
+        trail.push({ lon: sightAng, rawY: 0, retro: isRetro });
       } else {
         const prev = trail[trail.length - 1];
-        let diff = lon - prev.lon;
+        let diff = sightAng - prev.lon;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        const nextLon = prev.lon + diff;
         if (Math.abs(diff) > 0.012) {
-          // Slight vertical wave so the backward loop opens into a clear S-shape
-          const rawY = Math.sin(aMars * 2.2) * 34;
-          trail.push({ lon: nextLon, rawY, retro: isRetro });
+          trail.push({ lon: prev.lon + diff, rawY: Math.sin(aMars * 2.2) * 26, retro: isRetro });
           if (trail.length > 220) trail.shift();
         }
       }
 
+      // Draw Floating Starfield Inset (zoomed ~95° window)
+      ctx.save();
+      ctx.fillStyle = '#050811';
+      ctx.strokeStyle = isRetro ? '#fbbf24' : c.cardBorder;
+      ctx.lineWidth = isRetro ? 1.6 : 1;
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+      ctx.clip();
+
       const latest = trail[trail.length - 1];
-      const windowSpan = 1.65; // ~95 degrees wide -> makes the ~18° retrograde loop ~85px wide!
-      const centerLon = latest.lon;
-      const toScreenX = (l) => vw * 0.55 + ((l - centerLon) / windowSpan) * (vw - 40);
+      const windowSpan = 1.65;
+      const toIX = (l) => boxX + boxW * 0.56 + ((l - latest.lon) / windowSpan) * (boxW - 24);
+      const midIY = boxY + boxH * 0.52;
 
-      // Background scrolling stars tied to ecliptic longitude so you SEE Mars reversing past fixed stars!
-      viewCtx.fillStyle = 'rgba(226,232,240,0.55)';
-      for (let i = 0; i < 48; i++) {
-        const starLon = (i / 48) * Math.PI * 8;
-        let rel = ((starLon - centerLon + Math.PI * 4) % (Math.PI * 2)) - Math.PI;
-        const sx = vw * 0.55 + (rel / windowSpan) * (vw - 40);
-        if (sx < 0 || sx > vw) continue;
-        const sy = (((Math.sin(i * 91.3) * 15731) % 1) + 1) % 1 * (vh - 40) + 16;
-        viewCtx.beginPath(); viewCtx.arc(sx, sy, (i % 3 === 0 ? 1.5 : 1), 0, Math.PI * 2); viewCtx.fill();
+      // Scrolling fixed background stars
+      ctx.fillStyle = 'rgba(226,232,240,0.55)';
+      for (let i = 0; i < 42; i++) {
+        const sLon = (i / 42) * Math.PI * 8;
+        const rel = ((sLon - latest.lon + Math.PI * 4) % (Math.PI * 2)) - Math.PI;
+        const sx = boxX + boxW * 0.56 + (rel / windowSpan) * (boxW - 24);
+        if (sx < boxX + 4 || sx > boxX + boxW - 4) continue;
+        const sy = boxY + 26 + ((((Math.sin(i * 91.3) * 15731) % 1) + 1) % 1) * (boxH - 54);
+        ctx.beginPath(); ctx.arc(sx, sy, 1.1, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Draw zoomed trail
       for (let i = 1; i < trail.length; i++) {
-        const a = trail[i - 1];
-        const b = trail[i];
-        const ax = toScreenX(a.lon), ay = vh * 0.48 + a.rawY;
-        const bx = toScreenX(b.lon), by = vh * 0.48 + b.rawY;
-        if ((ax < -20 && bx < -20) || (ax > vw + 20 && bx > vw + 20)) continue;
-        viewCtx.strokeStyle = b.retro ? '#fbbf24' : '#ef4444';
-        viewCtx.lineWidth = b.retro ? 3.5 : 2;
-        viewCtx.beginPath(); viewCtx.moveTo(ax, ay); viewCtx.lineTo(bx, by); viewCtx.stroke();
+        const a = trail[i - 1], b = trail[i];
+        ctx.strokeStyle = b.retro ? '#fbbf24' : '#ef4444';
+        ctx.lineWidth = b.retro ? 3.2 : 2;
+        ctx.beginPath(); ctx.moveTo(toIX(a.lon), midIY + a.rawY); ctx.lineTo(toIX(b.lon), midIY + b.rawY); ctx.stroke();
       }
+      ctx.fillStyle = isRetro ? '#fbbf24' : '#ef4444';
+      ctx.beginPath(); ctx.arc(toIX(latest.lon), midIY + latest.rawY, 5.5, 0, Math.PI * 2); ctx.fill();
 
-      // Current Mars dot
-      const px = toScreenX(latest.lon);
-      const py = vh * 0.48 + latest.rawY;
-      viewCtx.fillStyle = isRetro ? '#fbbf24' : '#ef4444';
-      viewCtx.beginPath(); viewCtx.arc(px, py, 6.5, 0, Math.PI * 2); viewCtx.fill();
-
-      viewCtx.font = '12px system-ui, sans-serif';
-      viewCtx.fillStyle = isRetro ? '#fbbf24' : '#94a3b8';
-      viewCtx.textAlign = 'left';
-      viewCtx.fillText(isRetro ? '← EARTH OVERTAKING: Mars loops BACKWARDS (Gold)!' : 'Red = Forward (East) →   •   Gold = Retrograde Loop ←', 12, vh - 12);
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+      ctx.fillText('Mars Against Background Stars', boxX + boxW / 2, boxY + 18);
+      ctx.fillStyle = isRetro ? '#fbbf24' : '#f87171';
+      ctx.fillText(isRetro ? '← RETROGRADE (Overtaking!)' : 'Forward (Prograde) →', boxX + boxW / 2, boxY + boxH - 10);
+      ctx.restore();
     } else {
-      // Phases of Venus mode (Galileo's proof!)
-      const rVenus = Math.min(ow, oh) * 0.22;
-      const rEarth = Math.min(ow, oh) * 0.37;
+      // === GALILEO'S PHASES OF VENUS ===
+      const rVenus = maxR * 0.62;
+      const rEarth = maxR;
       const aEarth = simTime * 0.55;
-      const aVenus = simTime * (0.55 / 0.615); // Venus period = 225 d = 0.615 yr
+      const aVenus = simTime * (0.55 / 0.615);
 
-      orbitCtx.strokeStyle = c.orbit;
-      orbitCtx.lineWidth = 1.2;
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, rVenus, 0, Math.PI * 2); orbitCtx.stroke();
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, rEarth, 0, Math.PI * 2); orbitCtx.stroke();
+      drawOrbitRing(rVenus, cx, cy, 'rgba(251,191,36,0.45)');
+      drawOrbitRing(rEarth, cx, cy, 'rgba(59,130,246,0.45)');
 
-      orbitCtx.fillStyle = c.sun;
-      orbitCtx.beginPath(); orbitCtx.arc(cx, cy, 13, 0, Math.PI * 2); orbitCtx.fill();
+      const ex = Math.cos(aEarth) * rEarth, ey = Math.sin(aEarth) * rEarth;
+      const vx = Math.cos(aVenus) * rVenus, vy = Math.sin(aVenus) * rVenus;
+      const eP = project(ex, ey, 0, cx, cy);
+      const vP = project(vx, vy, 0, cx, cy);
 
-      const ex = cx + Math.cos(-aEarth) * rEarth;
-      const ey = cy + Math.sin(-aEarth) * rEarth;
-      const vx = cx + Math.cos(-aVenus) * rVenus;
-      const vy = cy + Math.sin(-aVenus) * rVenus;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(251,191,36,0.5)';
+      ctx.beginPath(); ctx.moveTo(eP.x, eP.y); ctx.lineTo(vP.x, vP.y); ctx.stroke();
+      ctx.restore();
 
-      // Sight line Earth -> Venus
-      orbitCtx.save();
-      orbitCtx.setLineDash([4, 4]);
-      orbitCtx.strokeStyle = 'rgba(251,191,36,0.45)';
-      orbitCtx.beginPath(); orbitCtx.moveTo(ex, ey); orbitCtx.lineTo(vx, vy); orbitCtx.stroke();
-      orbitCtx.restore();
+      const bodies = [
+        { p: sunP, draw: () => {
+          const sr = 18 * sunP.scale;
+          const sg = ctx.createRadialGradient(sunP.x - 3, sunP.y - 3, 2, sunP.x, sunP.y, sr);
+          sg.addColorStop(0, c.sunCenter); sg.addColorStop(1, c.sunCore);
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunP.x, sunP.y, sr, 0, Math.PI * 2); ctx.fill();
+        }},
+        { p: eP, draw: () => {
+          ctx.fillStyle = c.earth; ctx.beginPath(); ctx.arc(eP.x, eP.y, 9 * eP.scale, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+          ctx.fillText('Earth', eP.x, eP.y + 18);
+        }},
+        { p: vP, draw: () => {
+          ctx.fillStyle = c.venus; ctx.beginPath(); ctx.arc(vP.x, vP.y, 8 * vP.scale, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.fg; ctx.textAlign = 'center';
+          ctx.fillText('Venus', vP.x, vP.y + 17);
+        }}
+      ].sort((a, b) => a.p.depth - b.p.depth);
+      bodies.forEach((b) => b.draw());
 
-      orbitCtx.fillStyle = c.earth;
-      orbitCtx.beginPath(); orbitCtx.arc(ex, ey, 7, 0, Math.PI * 2); orbitCtx.fill();
-      orbitCtx.fillStyle = c.venus;
-      orbitCtx.beginPath(); orbitCtx.arc(vx, vy, 6, 0, Math.PI * 2); orbitCtx.fill();
-
-      // Compute Venus phase angle & apparent size (closer to Earth = MUCH larger crescent!)
+      // Telescope Inset
       const dist = Math.hypot(vx - ex, vy - ey);
-      const minD = rEarth - rVenus;
-      const maxD = rEarth + rVenus;
-      const appR = 14 + (1 - (dist - minD) / (maxD - minD)) * 54;
-
-      // Phase angle at Venus between Sun and Earth
-      const vToSun = Math.atan2(cy - vy, cx - vx);
+      const appR = 12 + (1 - (dist - (rEarth - rVenus)) / (2 * rVenus)) * 42;
+      const vToSun = Math.atan2(-vy, -vx);
       const vToEarth = Math.atan2(ey - vy, ex - vx);
-      const phaseAngle = (((vToEarth - vToSun) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-      const illum = Math.round(((1 + Math.cos(phaseAngle)) / 2) * 100);
+      const pAng = (((vToEarth - vToSun) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const illum = Math.round(((1 + Math.cos(pAng)) / 2) * 100);
 
-      els.statusBadge.textContent = `Venus ${illum}% lit`;
-      els.statusBadge.style.borderColor = 'var(--primary)';
-      els.statusBadge.style.color = 'var(--primary)';
+      ctx.save();
+      ctx.fillStyle = '#050811';
+      ctx.strokeStyle = illum > 55 ? '#fbbf24' : c.cardBorder;
+      ctx.lineWidth = illum > 55 ? 1.5 : 1;
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
 
-      // Render Venus through Galileo's telescope
-      const vcx = vw * 0.5;
-      const vcy = vh * 0.48;
-      viewCtx.save();
-      viewCtx.beginPath(); viewCtx.arc(vcx, vcy, appR, 0, Math.PI * 2); viewCtx.fillStyle = '#1e293b'; viewCtx.fill();
-      const litRight = phaseAngle < Math.PI;
-      viewCtx.beginPath();
-      if (litRight) viewCtx.arc(vcx, vcy, appR, -Math.PI / 2, Math.PI / 2, false);
-      else viewCtx.arc(vcx, vcy, appR, Math.PI / 2, (3 * Math.PI) / 2, false);
-      viewCtx.closePath();
-      viewCtx.fillStyle = '#fef3c7';
-      viewCtx.fill();
-      const rx = Math.abs(Math.cos(phaseAngle)) * appR;
+      const tcx = boxX + boxW / 2, tcy = boxY + boxH * 0.48;
+      ctx.beginPath(); ctx.arc(tcx, tcy, appR, 0, Math.PI * 2); ctx.fillStyle = '#1e293b'; ctx.fill();
+      ctx.beginPath();
+      if (pAng < Math.PI) ctx.arc(tcx, tcy, appR, -Math.PI / 2, Math.PI / 2, false);
+      else ctx.arc(tcx, tcy, appR, Math.PI / 2, (3 * Math.PI) / 2, false);
+      ctx.closePath();
+      ctx.fillStyle = '#fef3c7'; ctx.fill();
+      const rx = Math.abs(Math.cos(pAng)) * appR;
       if (rx > 0.3) {
-        viewCtx.beginPath();
-        viewCtx.ellipse(vcx, vcy, rx, appR, 0, 0, Math.PI * 2);
-        viewCtx.fillStyle = illum > 50 ? '#fef3c7' : '#1e293b';
-        viewCtx.fill();
+        ctx.beginPath(); ctx.ellipse(tcx, tcy, rx, appR, 0, 0, Math.PI * 2);
+        ctx.fillStyle = illum > 50 ? '#fef3c7' : '#1e293b'; ctx.fill();
       }
-      viewCtx.restore();
 
-      viewCtx.font = '12px system-ui, sans-serif';
-      viewCtx.fillStyle = illum > 55 ? '#fbbf24' : '#cbd5e1';
-      viewCtx.textAlign = 'center';
-      viewCtx.fillText(illum > 55 ? 'Gibbous/Full (far side of Sun — impossible in Geocentric model!)' : illum < 30 ? 'Large Crescent (close to Earth)' : 'Quarter Venus', vcx, vh - 14);
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+      ctx.fillText(`Galileo's Telescope (${illum}% lit)`, tcx, boxY + 18);
+      ctx.fillStyle = illum > 55 ? '#fbbf24' : '#cbd5e1';
+      ctx.fillText(illum > 55 ? 'Full/Gibbous (Disproves Geocentric!)' : 'Large Crescent (Close to Earth)', tcx, boxY + boxH - 10);
+      ctx.restore();
     }
 
-    orbitCtx.font = '12px system-ui, sans-serif';
-    orbitCtx.fillStyle = c.muted;
-    orbitCtx.textAlign = 'left';
-    orbitCtx.fillText(mode === 'mars' ? 'Blue = Earth (faster) • Red = Mars (slower)' : 'Blue = Earth • Gold = Venus (inner orbit)', 12, oh - 12);
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = c.muted; ctx.textAlign = 'left';
+    ctx.fillText('Drag to rotate 3D view  •  Watch Earth overtake Mars or switch to Galileo\'s Phases of Venus', 14, h - 14);
   }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
-    [
-      { canvas: orbitCanvas, wrap: document.getElementById('rt-orbitWrap'), h: 295 },
-      { canvas: viewCanvas, wrap: document.getElementById('rt-viewWrap'), h: 295 }
-    ].forEach(({ canvas, wrap, h }) => {
-      const w = Math.max(240, Math.floor(wrap.getBoundingClientRect().width));
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-    });
+    const wrap = document.getElementById('rt-stageWrap');
+    const w = Math.max(260, Math.floor(wrap.getBoundingClientRect().width));
+    const h = w < 560 ? 360 : 440;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     render();
   }
 
   function tick(dt) {
-    if (playing) {
-      simTime += dt * speed;
-      render();
-    }
+    if (playing) { simTime += dt * speed; render(); }
   }
 
   function setMode(next) {
@@ -261,29 +306,18 @@ window.AstroModules.retrograde = (() => {
     trail = [];
     els.modeMars.classList.toggle('active-chip', mode === 'mars');
     els.modeVenus.classList.toggle('active-chip', mode === 'venus');
-    els.leftTitle.textContent = mode === 'mars' ? 'Heliocentric Orbits: Earth Overtakes Mars' : 'Heliocentric Orbits: Venus Inside Earth\'s Orbit';
-    els.leftSub.textContent = mode === 'mars' ? 'Earth orbits faster (inner track) than Mars (outer track), creating an apparent backward loop.' : 'Because Venus orbits closer to the Sun, we see a full cycle of phases and huge size changes.';
-    els.rightTitle.textContent = mode === 'mars' ? 'Mars Path Against Background Stars' : 'Venus Through Galileo\'s Telescope';
-    els.rightSub.textContent = mode === 'mars' ? 'Line of sight from Earth through Mars projected onto the distant starfield.' : 'Notice Venus is huge when crescent (close) and tiny when full (far side of Sun).';
     render();
   }
 
   function init() {
-    orbitCanvas = document.getElementById('rt-orbitCanvas');
-    viewCanvas = document.getElementById('rt-viewCanvas');
-    orbitCtx = orbitCanvas.getContext('2d');
-    viewCtx = viewCanvas.getContext('2d');
+    canvas = document.getElementById('rt-stageCanvas');
+    ctx = canvas.getContext('2d');
     els = {
       togglePlay: document.getElementById('rt-togglePlay'),
       reset: document.getElementById('rt-reset'),
       modeMars: document.getElementById('rt-modeMars'),
       modeVenus: document.getElementById('rt-modeVenus'),
-      speed: document.getElementById('rt-speed'),
-      statusBadge: document.getElementById('rt-statusBadge'),
-      leftTitle: document.getElementById('rt-leftTitle'),
-      leftSub: document.getElementById('rt-leftSub'),
-      rightTitle: document.getElementById('rt-rightTitle'),
-      rightSub: document.getElementById('rt-rightSub')
+      speed: document.getElementById('rt-speed')
     };
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
@@ -291,6 +325,26 @@ window.AstroModules.retrograde = (() => {
     els.modeMars.addEventListener('click', () => setMode('mars'));
     els.modeVenus.addEventListener('click', () => setMode('venus'));
     els.speed.addEventListener('input', () => { speed = Number(els.speed.value); });
+
+    document.querySelectorAll('[data-rt-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.rtCam;
+        if (p === '3d') { camYaw = -0.25; camPitch = 0.78; }
+        else if (p === 'top') { camYaw = 0; camPitch = 1.48; }
+        render();
+      });
+    });
+
+    canvas.addEventListener('pointerdown', (e) => { draggingCam = true; lastPtrX = e.clientX; lastPtrY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!draggingCam) return;
+      camYaw += (e.clientX - lastPtrX) * 0.009;
+      camPitch = Math.max(0.15, Math.min(1.5, camPitch + (e.clientY - lastPtrY) * 0.009));
+      lastPtrX = e.clientX; lastPtrY = e.clientY;
+      render();
+    });
+    canvas.addEventListener('pointerup', () => { draggingCam = false; });
+    canvas.addEventListener('pointercancel', () => { draggingCam = false; });
   }
 
   return { init, resize, tick, render };

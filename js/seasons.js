@@ -4,12 +4,25 @@ window.AstroModules.seasons = (() => {
   let dayOfYear = 172; // June 21 Summer Solstice
   let axialTilt = 23.5;
   let playing = true;
+  let focusMode = 'sun'; // 'sun' (Full 3D Orbit) | 'earth' (3D Tilted Earth Close-Up)
 
-  let orbitCanvas, beamCanvas, orbitCtx, beamCtx;
+  let camYaw = -0.32;
+  let camPitch = 0.44;
+  let draggingCam = false;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+
+  let canvas, ctx;
   let els = {};
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const stars = Array.from({ length: 80 }, (_, i) => {
+    const s1 = Math.sin(i * 12.9898) * 43758.5453;
+    const s2 = Math.sin(i * 78.233) * 24634.6345;
+    const s3 = Math.sin(i * 39.425) * 15731.7431;
+    return { x: s1 - Math.floor(s1), y: s2 - Math.floor(s2), r: 0.6 + (s3 - Math.floor(s3)), a: 0.2 + (s1 - Math.floor(s1)) * 0.55 };
+  });
 
   function dayToDate(d) {
     let rem = Math.floor(((d % 365) + 365) % 365);
@@ -31,269 +44,321 @@ window.AstroModules.seasons = (() => {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     return {
       isLight,
-      bg: isLight ? '#f8fafc' : '#060a13',
-      cardAlt: isLight ? '#e2e8f0' : '#0f172a',
+      bg: isLight ? '#f1f5f9' : '#050811',
+      cardBg: isLight ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.84)',
+      cardBorder: isLight ? '#cbd5e1' : '#334155',
       fg: isLight ? '#0f172a' : '#f1f5f9',
-      muted: isLight ? '#64748b' : '#94a3b8',
-      orbit: isLight ? 'rgba(30,41,59,0.3)' : 'rgba(148,163,184,0.32)',
-      sun: '#f59e0b',
-      sunCore: '#fef08a',
+      muted: isLight ? '#475569' : '#94a3b8',
+      star: isLight ? 'rgba(100,116,139,0.22)' : 'rgba(226,232,240,0.6)',
+      orbitFront: isLight ? '#0284c7' : '#38bdf8',
+      orbitBack: isLight ? 'rgba(100,116,139,0.45)' : 'rgba(148,163,184,0.38)',
+      sunCore: '#f59e0b',
+      sunCenter: '#fef08a',
       earthLit: '#3b82f6',
-      earthDark: '#1e293b',
+      earthDark: '#172554',
       axis: '#ef4444',
-      ray: 'rgba(251,191,36,0.55)',
       ground: isLight ? '#cbd5e1' : '#334155'
     };
   }
 
-  function drawOrbit(c) {
-    const w = orbitCanvas.clientWidth || 440;
-    const h = orbitCanvas.clientHeight || 280;
-    orbitCtx.fillStyle = c.bg;
-    orbitCtx.fillRect(0, 0, w, h);
-
-    const cx = w * 0.5;
-    const cy = h * 0.52;
-    const rx = Math.min(w * 0.34, 155);
-    const ry = Math.min(h * 0.33, 86);
-
-    const angle = ((dayOfYear - 355) / 365.25) * Math.PI * 2;
-    const sunX = cx + rx * 0.1; // Shifted right toward Dec/Jan (Perihelion!)
-
-    // Orbit ellipse
-    orbitCtx.save();
-    orbitCtx.setLineDash([4, 4]);
-    orbitCtx.strokeStyle = c.orbit;
-    orbitCtx.lineWidth = 1.4;
-    orbitCtx.beginPath();
-    orbitCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    orbitCtx.stroke();
-    orbitCtx.restore();
-
-    // Sun
-    const sg = orbitCtx.createRadialGradient(sunX - 3, cy - 3, 2, sunX, cy, 18);
-    sg.addColorStop(0, c.sunCore); sg.addColorStop(1, c.sun);
-    orbitCtx.fillStyle = sg;
-    orbitCtx.beginPath(); orbitCtx.arc(sunX, cy, 16, 0, Math.PI * 2); orbitCtx.fill();
-
-    // Cardinal markers with Perihelion / Aphelion truth callouts
-    const marks = [
-      { label: 'Dec 21 (N. Winter)', sub: 'CLOSEST: Perihelion (Jan)', a: 0, dx: -14, dy: 24 },
-      { label: 'Mar 21 Equinox', sub: '12 h daylight', a: Math.PI / 2, dx: 0, dy: -22 },
-      { label: 'Jun 21 (N. Summer)', sub: 'FARTHEST: Aphelion (Jul)', a: Math.PI, dx: 14, dy: 24 },
-      { label: 'Sep 22 Equinox', sub: '12 h daylight', a: 1.5 * Math.PI, dx: 0, dy: 20 }
-    ];
-    orbitCtx.textAlign = 'center';
-    marks.forEach((m) => {
-      const mx = cx + Math.cos(-m.a) * rx;
-      const my = cy + Math.sin(-m.a) * ry;
-      orbitCtx.fillStyle = c.muted;
-      orbitCtx.beginPath(); orbitCtx.arc(mx, my, 2.5, 0, Math.PI * 2); orbitCtx.fill();
-      orbitCtx.font = '600 11px system-ui, sans-serif';
-      orbitCtx.fillStyle = c.fg;
-      orbitCtx.fillText(m.label, mx + m.dx, my + m.dy);
-      orbitCtx.font = '10.5px system-ui, sans-serif';
-      orbitCtx.fillStyle = c.muted;
-      orbitCtx.fillText(m.sub, mx + m.dx, my + m.dy + 13);
-    });
-
-    const ex = cx + Math.cos(-angle) * rx;
-    const ey = cy + Math.sin(-angle) * ry;
-    const eR = 13;
-
-    const toSun = Math.atan2(cy - ey, sunX - ex);
-    orbitCtx.save();
-    orbitCtx.translate(ex, ey);
-    orbitCtx.rotate(toSun);
-    orbitCtx.beginPath(); orbitCtx.arc(0, 0, eR, 0, Math.PI * 2); orbitCtx.fillStyle = c.earthDark; orbitCtx.fill();
-    orbitCtx.beginPath(); orbitCtx.arc(0, 0, eR, -Math.PI / 2, Math.PI / 2); orbitCtx.closePath(); orbitCtx.fillStyle = c.earthLit; orbitCtx.fill();
-    orbitCtx.restore();
-
-    // Fixed tilt axis pointing upper-right toward Polaris
-    const tiltRad = (axialTilt * Math.PI) / 180;
-    const axDx = Math.sin(tiltRad) * (eR + 11);
-    const axDy = -Math.cos(tiltRad) * (eR + 11);
-    orbitCtx.save();
-    orbitCtx.strokeStyle = c.axis;
-    orbitCtx.lineWidth = 2.2;
-    orbitCtx.beginPath(); orbitCtx.moveTo(ex - axDx, ey - axDy); orbitCtx.lineTo(ex + axDx, ey + axDy); orbitCtx.stroke();
-    orbitCtx.fillStyle = c.axis;
-    orbitCtx.font = 'bold 11px system-ui, sans-serif';
-    orbitCtx.fillText('N', ex + axDx + 7, ey + axDy + 2);
-    orbitCtx.restore();
+  function project(wx, wy, wz, cx, cy) {
+    const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const x1 = wx * cyaw - wy * syaw;
+    const y1 = wx * syaw + wy * cyaw;
+    const depth = -y1 * cp + wz * sp;
+    const up = y1 * sp + wz * cp;
+    const fov = 820;
+    const scale = fov / (fov - depth);
+    return { x: cx + x1 * scale, y: cy - up * scale, depth, scale };
   }
 
-  function drawBeam(c, subSolarLat) {
-    const w = beamCanvas.clientWidth || 460;
-    const h = beamCanvas.clientHeight || 235;
-    beamCtx.fillStyle = c.bg;
-    beamCtx.fillRect(0, 0, w, h);
+  function vecToCam(vx, vy, vz) {
+    const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw);
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const x1 = vx * cyaw - vy * syaw;
+    const y1 = vx * syaw + vy * cyaw;
+    return { lx: x1, ly: y1 * sp + vz * cp, lz: -y1 * cp + vz * sp };
+  }
 
-    // Split canvas into two clear halves:
-    // LEFT: Tilted Earth with incoming sunlight & 40° N marker
-    // RIGHT: "Flashlight Effect" on flat ground at 40° N showing beam angle & spread!
-    const midX = w * 0.52;
+  function drawLitSphere3D(sx, sy, r, lightVecWorld, litColor, darkColor, strokeColor) {
+    const len = Math.hypot(lightVecWorld[0], lightVecWorld[1], lightVecWorld[2]) || 1;
+    const { lx, ly, lz } = vecToCam(lightVecWorld[0] / len, lightVecWorld[1] / len, lightVecWorld[2] / len);
+    const ang = Math.atan2(-ly, lx);
 
-    // Divider
-    beamCtx.save();
-    beamCtx.strokeStyle = c.orbit;
-    beamCtx.setLineDash([3, 3]);
-    beamCtx.beginPath(); beamCtx.moveTo(midX, 14); beamCtx.lineTo(midX, h - 14); beamCtx.stroke();
-    beamCtx.restore();
-
-    // --- LEFT HALF: Tilted Earth ---
-    const ex = midX * 0.62;
-    const ey = h * 0.52;
-    const r = Math.min(midX * 0.28, 56);
-    const effTilt = (subSolarLat * Math.PI) / 180;
-
-    beamCtx.save();
-    for (let yOff = -r * 0.78; yOff <= r * 0.78; yOff += r * 0.39) {
-      beamCtx.strokeStyle = c.ray;
-      beamCtx.lineWidth = 1.8;
-      beamCtx.beginPath();
-      beamCtx.moveTo(10, ey + yOff);
-      beamCtx.lineTo(ex - Math.sqrt(Math.max(0, r * r - yOff * yOff)), ey + yOff);
-      beamCtx.stroke();
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(ang);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = darkColor; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false); ctx.closePath(); ctx.fillStyle = litColor; ctx.fill();
+    const rx = Math.abs(lz) * r;
+    if (rx > 0.25) {
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, r, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lz > 0 ? litColor : darkColor;
+      ctx.fill();
     }
-    beamCtx.restore();
+    if (strokeColor) {
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.strokeStyle = strokeColor; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+  }
 
-    beamCtx.save();
-    beamCtx.beginPath(); beamCtx.arc(ex, ey, r, 0, Math.PI * 2); beamCtx.fillStyle = c.earthDark; beamCtx.fill();
-    beamCtx.beginPath(); beamCtx.arc(ex, ey, r, Math.PI / 2, (3 * Math.PI) / 2); beamCtx.closePath(); beamCtx.fillStyle = c.earthLit; beamCtx.fill();
+  function drawEarthWithTilt(ex, ey, ez, eR, lightVec, c, cx, cy, showDetails) {
+    const eProj = project(ex, ey, ez, cx, cy);
+    const r = eR * eProj.scale;
+    const tiltRad = (axialTilt * Math.PI) / 180;
+    // Fixed North Pole axis leans toward +X (so at Jun Solstice when Earth is at -X, North leans TOWARD Sun at origin!)
+    const axX = Math.sin(tiltRad), axY = 0, axZ = Math.cos(tiltRad);
 
-    beamCtx.translate(ex, ey);
-    beamCtx.rotate(-effTilt);
-    beamCtx.strokeStyle = c.axis;
-    beamCtx.lineWidth = 2;
-    beamCtx.beginPath(); beamCtx.moveTo(0, -r - 10); beamCtx.lineTo(0, r + 10); beamCtx.stroke();
-    beamCtx.setLineDash([3, 3]);
-    beamCtx.strokeStyle = '#fef08a';
-    beamCtx.lineWidth = 1.4;
-    beamCtx.beginPath(); beamCtx.moveTo(-r, 0); beamCtx.lineTo(r, 0); beamCtx.stroke();
-    beamCtx.setLineDash([]);
+    const nPole = project(ex + axX * eR * 1.55, ey + axY * eR * 1.55, ez + axZ * eR * 1.55, cx, cy);
+    const sPole = project(ex - axX * eR * 1.55, ey - axY * eR * 1.55, ez - axZ * eR * 1.55, cx, cy);
 
-    const latRad = (40 * Math.PI) / 180;
-    beamCtx.fillStyle = '#22c55e';
-    beamCtx.beginPath(); beamCtx.arc(-Math.cos(latRad) * r, -Math.sin(latRad) * r, 4.5, 0, Math.PI * 2); beamCtx.fill();
-    beamCtx.fillStyle = c.axis;
-    beamCtx.font = 'bold 11px system-ui, sans-serif';
-    beamCtx.textAlign = 'center';
-    beamCtx.fillText('N', 0, -r - 14);
-    beamCtx.restore();
+    // Draw back half of axis
+    ctx.save();
+    ctx.strokeStyle = c.axis;
+    ctx.lineWidth = showDetails ? 2.4 : 2;
+    ctx.beginPath(); ctx.moveTo(sPole.x, sPole.y); ctx.lineTo(nPole.x, nPole.y); ctx.stroke();
+    ctx.restore();
 
-    beamCtx.font = '11.5px system-ui, sans-serif';
-    beamCtx.fillStyle = c.muted;
-    beamCtx.textAlign = 'left';
-    beamCtx.fillText('1. Earth Tilt vs. Rays', 10, 18);
-    beamCtx.fillStyle = '#22c55e';
-    beamCtx.fillText('● 40° N (e.g. US/Europe/Japan)', 10, h - 10);
+    drawLitSphere3D(eProj.x, eProj.y, r, lightVec, c.earthLit, c.earthDark, 'rgba(148,163,184,0.5)');
 
-    // --- RIGHT HALF: Flashlight Beam Concentration at 40° N ---
-    // Noon Sun altitude at 40° N = 90° - |40° - subSolarLat|
+    // Draw tilted Equator ring on Earth
+    if (showDetails) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(eProj.x, eProj.y, r, 0, Math.PI * 2); ctx.clip();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        // Equator vector perpendicular to (sinT, 0, cosT): u = (cosT, 0, -sinT), v = (0, 1, 0)
+        const vx = ex + (Math.cos(a) * Math.cos(tiltRad)) * eR;
+        const vy = ey + Math.sin(a) * eR;
+        const vz = ez + (-Math.cos(a) * Math.sin(tiltRad)) * eR;
+        const vp = project(vx, vy, vz, cx, cy);
+        if (vp.depth >= eProj.depth - 2) {
+          if (!started) { ctx.moveTo(vp.x, vp.y); started = true; }
+          else ctx.lineTo(vp.x, vp.y);
+        } else started = false;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.font = 'bold 11.5px system-ui, sans-serif';
+    ctx.fillStyle = c.axis;
+    ctx.textAlign = 'center';
+    ctx.fillText('N', nPole.x, nPole.y - 5);
+  }
+
+  function drawFlashlightInset(c, subSolarLat, w, compact) {
+    const boxW = compact ? 160 : 196;
+    const boxH = compact ? 166 : 182;
+    const boxX = w - boxW - 12;
+    const boxY = 12;
+
+    ctx.save();
+    ctx.fillStyle = c.cardBg;
+    ctx.strokeStyle = c.cardBorder;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+
     const noonAltDeg = Math.max(8, Math.min(90, 90 - Math.abs(40 - subSolarLat)));
     const noonAltRad = (noonAltDeg * Math.PI) / 180;
-    const intensity = Math.sin(noonAltRad); // 1.0 = overhead, 0.45 = shallow winter slant
+    const intensity = Math.sin(noonAltRad);
+    const hrsN = daylightHours(40, subSolarLat);
+    const hrsS = daylightHours(-40, subSolarLat);
 
-    const rx0 = midX + 14;
-    const rw = w - rx0 - 12;
-    const gx = rx0 + rw * 0.5;
-    const gy = h * 0.74;
+    ctx.font = '600 11.5px system-ui, sans-serif';
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Sunlight at 40° N (${dayToDate(dayOfYear)})`, boxX + boxW / 2, boxY + 18);
 
-    // Ground surface
-    beamCtx.fillStyle = c.ground;
-    beamCtx.fillRect(rx0 + 6, gy, rw - 12, 8);
+    // Flashlight beam hitting ground inside inset
+    const gx = boxX + boxW / 2;
+    const gy = boxY + 96;
+    ctx.fillStyle = c.ground;
+    ctx.fillRect(boxX + 16, gy, boxW - 32, 6);
 
-    // Incoming beam of fixed width W hitting ground at angle noonAltRad
-    const beamW = 28;
-    const spreadOnGround = Math.min(rw - 24, beamW / Math.sin(noonAltRad));
-    const halfSpread = spreadOnGround / 2;
-    const beamLen = 96;
-    const dx = -Math.cos(noonAltRad) * beamLen;
-    const dy = -Math.sin(noonAltRad) * beamLen;
+    const beamW = 20;
+    const spread = Math.min(boxW - 40, beamW / Math.sin(noonAltRad));
+    const hs = spread / 2;
+    const bLen = 58;
+    const dx = -Math.cos(noonAltRad) * bLen;
+    const dy = -Math.sin(noonAltRad) * bLen;
 
-    beamCtx.save();
-    beamCtx.beginPath();
-    beamCtx.moveTo(gx - halfSpread, gy);
-    beamCtx.lineTo(gx + halfSpread, gy);
-    beamCtx.lineTo(gx + halfSpread + dx, gy + dy);
-    beamCtx.lineTo(gx - halfSpread + dx, gy + dy);
-    beamCtx.closePath();
-    beamCtx.fillStyle = `rgba(251, 191, 36, ${(0.18 + intensity * 0.34).toFixed(2)})`;
-    beamCtx.fill();
-    beamCtx.strokeStyle = '#f59e0b';
-    beamCtx.lineWidth = 1.2;
-    beamCtx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(gx - hs, gy);
+    ctx.lineTo(gx + hs, gy);
+    ctx.lineTo(gx + hs + dx, gy + dy);
+    ctx.lineTo(gx - hs + dx, gy + dy);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(251,191,36,${(0.18 + intensity * 0.34).toFixed(2)})`;
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
 
-    // Glowing heated patch on the ground
-    beamCtx.fillStyle = intensity > 0.78 ? '#ef4444' : intensity > 0.55 ? '#f59e0b' : '#38bdf8';
-    beamCtx.fillRect(gx - halfSpread, gy, spreadOnGround, 6);
-    beamCtx.restore();
+    ctx.fillStyle = intensity > 0.78 ? '#ef4444' : intensity > 0.55 ? '#f59e0b' : '#38bdf8';
+    ctx.fillRect(gx - hs, gy, spread, 5);
 
-    beamCtx.font = '11.5px system-ui, sans-serif';
-    beamCtx.fillStyle = c.muted;
-    beamCtx.textAlign = 'left';
-    beamCtx.fillText('2. Sunlight Spread at 40° N', rx0, 18);
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillStyle = c.fg;
+    const seasonTxt = axialTilt < 1 ? 'No Seasons (0° Tilt)' : subSolarLat > axialTilt * 0.55 ? 'N. Summer / S. Winter' : subSolarLat < -axialTilt * 0.55 ? 'N. Winter / S. Summer' : 'Equinox (~12h Day)';
+    ctx.fillText(seasonTxt, gx, boxY + 122);
 
-    beamCtx.font = '600 12px system-ui, sans-serif';
-    beamCtx.fillStyle = c.fg;
-    beamCtx.textAlign = 'center';
-    beamCtx.fillText(`Noon Sun Angle: ${noonAltDeg.toFixed(0)}°  (${Math.round(intensity * 100)}% energy)`, gx, gy + 26);
+    ctx.font = '11.5px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillStyle = c.orbitFront;
+    ctx.fillText(`Angle ${noonAltDeg.toFixed(0)}° • ${Math.round(intensity * 100)}% energy`, gx, boxY + 140);
 
-    beamCtx.font = '11.5px system-ui, sans-serif';
-    beamCtx.fillStyle = c.muted;
-    beamCtx.fillText(
-      intensity > 0.78 ? 'Concentrated beam → HOT (Summer)' : intensity < 0.55 ? 'Spread-out beam → COLD (Winter)' : 'Moderate angle (Spring/Autumn)',
-      gx,
-      gy + 42
-    );
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.fillStyle = c.muted;
+    ctx.fillText(`Daylight: 40°N ${hrsN.toFixed(1)}h • 40°S ${hrsS.toFixed(1)}h`, gx, boxY + (compact ? 156 : 160));
+    const dist = 1.0 - 0.017 * Math.cos(((dayOfYear - 3) / 365.25) * Math.PI * 2);
+    if (!compact) {
+      ctx.fillText(`Sun dist: ${dist.toFixed(3)} AU (${dist < 0.992 ? 'Perihelion Jan' : dist > 1.008 ? 'Aphelion Jul' : 'Mid'})`, gx, boxY + 174);
+    }
+    ctx.restore();
   }
 
   function render() {
     const c = getColors();
+    const w = canvas.clientWidth || 760;
+    const h = canvas.clientHeight || 440;
+    const compact = w < 560;
+
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.fillStyle = c.star;
+    for (const s of stars) {
+      ctx.globalAlpha = s.a;
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const cx = compact ? w * 0.45 : w * 0.41;
+    const cy = h * 0.53;
     const angleFromEq = ((dayOfYear - 80) / 365.25) * Math.PI * 2;
     const subSolarLat = Math.sin(angleFromEq) * axialTilt;
+    // Orbit angle: Dec 21 = 0 (+X, North leans away from Sun); Jun 21 = PI (-X, North leans toward Sun!)
+    const orbitAng = ((dayOfYear - 355) / 365.25) * Math.PI * 2;
 
-    drawOrbit(c);
-    drawBeam(c, subSolarLat);
+    if (focusMode === 'sun') {
+      const orbitR = Math.min(w * (compact ? 0.34 : 0.28), h * 0.37, 175);
+      const sunOffX = orbitR * 0.08; // slight Perihelion shift toward Dec/Jan (+X)
+      const sunProj = project(sunOffX, 0, 0, cx, cy);
+
+      const ex = Math.cos(orbitAng) * orbitR;
+      const ey = Math.sin(orbitAng) * orbitR;
+      const eProj = project(ex, ey, 0, cx, cy);
+
+      const drawOrbit = (inFront) => {
+        ctx.save();
+        ctx.strokeStyle = inFront ? c.orbitFront : c.orbitBack;
+        ctx.lineWidth = inFront ? 2.1 : 1.3;
+        if (!inFront) ctx.setLineDash([4, 5]);
+        let drawing = false;
+        for (let i = 0; i <= 96; i++) {
+          const a = (i / 96) * Math.PI * 2;
+          const p = project(Math.cos(a) * orbitR, Math.sin(a) * orbitR, 0, cx, cy);
+          if ((p.depth >= sunProj.depth) === inFront) {
+            if (!drawing) { ctx.beginPath(); ctx.moveTo(p.x, p.y); drawing = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else if (drawing) { ctx.stroke(); drawing = false; }
+        }
+        if (drawing) ctx.stroke();
+        ctx.restore();
+      };
+
+      const drawSun = () => {
+        const sr = 22 * sunProj.scale;
+        const glow = ctx.createRadialGradient(sunProj.x, sunProj.y, sr * 0.4, sunProj.x, sunProj.y, sr * 2.2);
+        glow.addColorStop(0, 'rgba(251,191,36,0.38)');
+        glow.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(sunProj.x, sunProj.y, sr * 2.2, 0, Math.PI * 2); ctx.fill();
+        const sg = ctx.createRadialGradient(sunProj.x - 3, sunProj.y - 3, 2, sunProj.x, sunProj.y, sr);
+        sg.addColorStop(0, c.sunCenter); sg.addColorStop(1, c.sunCore);
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sunProj.x, sunProj.y, sr, 0, Math.PI * 2); ctx.fill();
+      };
+
+      // Seasonal markers around the 3D orbit
+      const marks = [
+        { label: 'Dec 21 (Perihelion Jan)', a: 0 },
+        { label: 'Mar 21 Equinox', a: Math.PI / 2 },
+        { label: 'Jun 21 (Aphelion Jul)', a: Math.PI },
+        { label: 'Sep 22 Equinox', a: 1.5 * Math.PI }
+      ];
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.textAlign = 'center';
+      marks.forEach((m) => {
+        const mp = project(Math.cos(m.a) * (orbitR + 24), Math.sin(m.a) * (orbitR + 24), 0, cx, cy);
+        ctx.fillText(m.label, mp.x, mp.y + 4);
+      });
+
+      drawOrbit(false);
+      if (eProj.depth < sunProj.depth) {
+        drawEarthWithTilt(ex, ey, 0, 18, [sunOffX - ex, -ey, 0], c, cx, cy, true);
+        drawSun();
+      } else {
+        drawSun();
+        drawEarthWithTilt(ex, ey, 0, 18, [sunOffX - ex, -ey, 0], c, cx, cy, true);
+      }
+      drawOrbit(true);
+    } else {
+      // === EARTH CLOSE-UP MODE ===
+      // Sun rays arrive from direction L = (-cos(orbitAng), -sin(orbitAng), 0)
+      const lx = -Math.cos(orbitAng), ly = -Math.sin(orbitAng);
+      const eR = Math.min(w, h) * 0.21;
+
+      // Incoming sunlight arrows in 3D along (lx, ly, 0)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+      ctx.fillStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      const perpX = -ly, perpY = lx;
+      for (const off of [-eR * 0.7, 0, eR * 0.7]) {
+        const p1 = project(lx * (eR + 105) + perpX * off, ly * (eR + 105) + perpY * off, 0, cx, cy);
+        const p2 = project(lx * (eR + 30) + perpX * off, ly * (eR + 30) + perpY * off, 0, cx, cy);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        ctx.save(); ctx.translate(p2.x, p2.y); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(-5, -4); ctx.lineTo(-5, 4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      drawEarthWithTilt(0, 0, 0, eR, [lx, ly, 0], c, cx, cy, true);
+    }
+
+    drawFlashlightInset(c, subSolarLat, w, compact);
+
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('Drag to rotate 3D view  •  Red axis always points toward Polaris  •  Try setting Tilt to 0°!', 14, h - 14);
 
     els.daySlider.value = Math.round(dayOfYear);
-    els.dayVal.textContent = `Day ${Math.round(dayOfYear)} / 365`;
+    els.dayVal.textContent = `${dayToDate(dayOfYear)} (Day ${Math.round(dayOfYear)})`;
     els.tiltVal.textContent = `${axialTilt.toFixed(1)}°`;
-    els.dateBadge.textContent = dayToDate(dayOfYear);
-
-    const absLat = Math.abs(subSolarLat).toFixed(1);
-    const hemi = subSolarLat >= 0.5 ? 'N' : subSolarLat <= -0.5 ? 'S' : 'Equator';
-    els.overheadVal.textContent = hemi === 'Equator' ? '0° (Equator)' : `${absLat}° ${hemi}`;
-
-    const hrsN = daylightHours(40, subSolarLat);
-    const hrsS = daylightHours(-40, subSolarLat);
-    els.daylightVal.textContent = `40° N: ${hrsN.toFixed(1)} h • 40° S: ${hrsS.toFixed(1)} h`;
-
-    if (axialTilt < 1) els.seasonTag.textContent = 'No Seasons (0° Tilt!)';
-    else if (subSolarLat > axialTilt * 0.55) els.seasonTag.textContent = 'N. Summer / S. Winter';
-    else if (subSolarLat < -axialTilt * 0.55) els.seasonTag.textContent = 'N. Winter / S. Summer';
-    else if (dayOfYear > 40 && dayOfYear < 130) els.seasonTag.textContent = 'N. Spring Equinox';
-    else els.seasonTag.textContent = 'N. Autumn Equinox';
-
-    const dist = 1.0 - 0.017 * Math.cos(((dayOfYear - 3) / 365.25) * Math.PI * 2);
-    els.distVal.textContent = `${dist.toFixed(3)} AU`;
-    els.distHint.textContent = dist < 0.992 ? 'Perihelion (Closest — Jan!)' : dist > 1.008 ? 'Aphelion (Farthest — Jul!)' : 'Mid-distance';
   }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
-    [
-      { canvas: orbitCanvas, wrap: document.getElementById('se-orbitWrap'), h: 280 },
-      { canvas: beamCanvas, wrap: document.getElementById('se-beamWrap'), h: 235 }
-    ].forEach(({ canvas, wrap, h }) => {
-      const w = Math.max(240, Math.floor(wrap.getBoundingClientRect().width));
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
-    });
+    const wrap = document.getElementById('se-stageWrap');
+    const w = Math.max(260, Math.floor(wrap.getBoundingClientRect().width));
+    const h = w < 560 ? 360 : 440;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     render();
   }
 
@@ -302,32 +367,51 @@ window.AstroModules.seasons = (() => {
   }
 
   function init() {
-    orbitCanvas = document.getElementById('se-orbitCanvas');
-    beamCanvas = document.getElementById('se-beamCanvas');
-    orbitCtx = orbitCanvas.getContext('2d');
-    beamCtx = beamCanvas.getContext('2d');
+    canvas = document.getElementById('se-stageCanvas');
+    ctx = canvas.getContext('2d');
     els = {
       togglePlay: document.getElementById('se-togglePlay'),
+      toggleFocus: document.getElementById('se-toggleFocus'),
       daySlider: document.getElementById('se-daySlider'),
       dayVal: document.getElementById('se-dayVal'),
       tiltSlider: document.getElementById('se-tiltSlider'),
       tiltVal: document.getElementById('se-tiltVal'),
-      resetTilt: document.getElementById('se-resetTilt'),
-      dateBadge: document.getElementById('se-dateBadge'),
-      seasonTag: document.getElementById('se-seasonTag'),
-      overheadVal: document.getElementById('se-overheadVal'),
-      daylightVal: document.getElementById('se-daylightVal'),
-      distVal: document.getElementById('se-distVal'),
-      distHint: document.getElementById('se-distHint')
+      resetTilt: document.getElementById('se-resetTilt')
     };
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
+    els.toggleFocus.addEventListener('click', () => {
+      focusMode = focusMode === 'sun' ? 'earth' : 'sun';
+      els.toggleFocus.textContent = focusMode === 'sun' ? 'Focus: Earth Close-Up' : 'Focus: Sun Orbit';
+      render();
+    });
     els.daySlider.addEventListener('input', () => { playing = false; els.togglePlay.textContent = 'Play'; dayOfYear = Number(els.daySlider.value); render(); });
     els.tiltSlider.addEventListener('input', () => { axialTilt = Number(els.tiltSlider.value); render(); });
     els.resetTilt.addEventListener('click', () => { axialTilt = 23.5; els.tiltSlider.value = 23.5; render(); });
+
     document.querySelectorAll('[data-se-day]').forEach((btn) => {
       btn.addEventListener('click', () => { playing = false; els.togglePlay.textContent = 'Play'; dayOfYear = Number(btn.dataset.seDay); render(); });
     });
+    document.querySelectorAll('[data-se-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.seCam;
+        if (p === '3d') { camYaw = -0.32; camPitch = 0.44; }
+        else if (p === 'top') { camYaw = 0; camPitch = 1.48; }
+        else if (p === 'side') { camYaw = 0; camPitch = 0.06; }
+        render();
+      });
+    });
+
+    canvas.addEventListener('pointerdown', (e) => { draggingCam = true; lastPtrX = e.clientX; lastPtrY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!draggingCam) return;
+      camYaw += (e.clientX - lastPtrX) * 0.009;
+      camPitch = Math.max(-1.48, Math.min(1.48, camPitch + (e.clientY - lastPtrY) * 0.009));
+      lastPtrX = e.clientX; lastPtrY = e.clientY;
+      render();
+    });
+    canvas.addEventListener('pointerup', () => { draggingCam = false; });
+    canvas.addEventListener('pointercancel', () => { draggingCam = false; });
   }
 
   return { init, resize, tick, render };
