@@ -1,21 +1,18 @@
 window.AstroModules = window.AstroModules || {};
 
 window.AstroModules.days = (() => {
-  // Continuous 3D rotatable animation!
-  // Exaggerated ratio: 7 Sidereal cycles = 6 Solar/Synodic cycles per 1 full orbit around the Sun
-  // (Real life: 366.25 Sidereal = 365.25 Solar days/yr; 13.37 Sidereal = 12.37 Synodic months/yr)
-  const SIDEREAL_PER_ORBIT = 7;
-  const SOLAR_PER_ORBIT = 6;
-
+  // Continuous, constant-speed 3D rotatable animation!
+  // Day mode: 18 Solar Days per orbit (exaggerated from 365 so the extra turn is clearly visible, while Earth spins fast)
+  // Month mode: 12 Synodic Months per orbit (matches the real ~12.4 months/year ratio!)
   let mode = 'day'; // 'day' | 'month'
-  let aEarth = 0;   // continuous Earth orbital angle (radians, keeps going!)
+  let cycle = 0;    // Continuous elapsed Solar Days (or Synodic Months)
   let playing = true;
-  let speed = 0.24; // radians of Earth orbit per second
+  let speed = 0.28; // Solar Days (or Synodic Months) per second
 
-  let lastSiderealCount = 0;
-  let lastSolarCount = 0;
-  let siderealFlash = 0; // 1 -> 0 glow when Sidereal Day/Month hits
-  let solarFlash = 0;    // 1 -> 0 glow when Solar Day/Synodic Month hits
+  let lastSiderealIdx = -1;
+  let lastSolarIdx = 0;
+  let siderealFlash = 0;
+  let solarFlash = 0;
 
   let camYaw = 0;
   let camPitch = 1.15;
@@ -32,12 +29,19 @@ window.AstroModules.days = (() => {
     return { x: s1 - Math.floor(s1), y: s2 - Math.floor(s2), r: 0.7 + (i % 3) * 0.4, a: 0.25 + (s1 - Math.floor(s1)) * 0.5 };
   });
 
+  function getParams() {
+    const nPerOrbit = mode === 'day' ? 18 : 12;
+    const stepOrb = (Math.PI * 2) / nPerOrbit;
+    const sidFrac = (Math.PI * 2) / (Math.PI * 2 + stepOrb); // exact fraction where 360° Sidereal completes!
+    return { nPerOrbit, stepOrb, sidFrac };
+  }
+
   function getColors() {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     return {
       isLight,
       bg: isLight ? '#f1f5f9' : '#050811',
-      cardBg: isLight ? 'rgba(255,255,255,0.9)' : 'rgba(15,23,42,0.86)',
+      cardBg: isLight ? 'rgba(255,255,255,0.9)' : 'rgba(15,23,42,0.88)',
       cardBorder: isLight ? '#cbd5e1' : '#334155',
       fg: isLight ? '#0f172a' : '#f1f5f9',
       muted: isLight ? '#475569' : '#94a3b8',
@@ -49,7 +53,7 @@ window.AstroModules.days = (() => {
       moon: '#f1f5f9',
       starRay: isLight ? '#d97706' : '#fef08a',
       solarRay: '#f97316',
-      extraWedge: 'rgba(249,115,22,0.34)'
+      extraWedge: 'rgba(249,115,22,0.38)'
     };
   }
 
@@ -65,20 +69,9 @@ window.AstroModules.days = (() => {
     return { x: cx + x1 * scale, y: cy - up * scale, depth, scale };
   }
 
-  function syncCounts(triggerFlash) {
-    const sCount = Math.floor((SIDEREAL_PER_ORBIT * aEarth + 1e-6) / (Math.PI * 2));
-    const solCount = Math.floor((SOLAR_PER_ORBIT * aEarth + 1e-6) / (Math.PI * 2));
-    if (triggerFlash) {
-      if (sCount > lastSiderealCount) siderealFlash = 1.0;
-      if (solCount > lastSolarCount) solarFlash = 1.0;
-    }
-    lastSiderealCount = sCount;
-    lastSolarCount = solCount;
-    return { sCount, solCount };
-  }
-
   function render() {
     const c = getColors();
+    const { stepOrb, sidFrac } = getParams();
     const w = canvas.clientWidth || 760;
     const h = canvas.clientHeight || 430;
     const compact = w < 560;
@@ -94,18 +87,25 @@ window.AstroModules.days = (() => {
     }
     ctx.restore();
 
-    const { sCount, solCount } = syncCounts(false);
+    const dayIdx = Math.floor(cycle);
+    const frac = cycle - dayIdx;
+    const aEarth = cycle * stepOrb;
+    const aStart = dayIdx * stepOrb;
+
+    // Reference ★ Distant Star direction = where the Sun was at the start of THIS day/month!
+    const starAng = aStart + Math.PI;
+    // Current direction from Earth to Sun
+    const sunAng = aEarth + Math.PI;
+    // Smooth constant-speed rotation/revolution: completes 360° at frac = sidFrac, and 360° + stepOrb at frac = 1.0!
+    const curAng = starAng + frac * (Math.PI * 2 + stepOrb);
+
+    const inExtraGap = frac >= sidFrac;
+    const siderealTotal = dayIdx + (inExtraGap ? 1 : 0);
+    const solarTotal = dayIdx;
+
     const cx = compact ? w * 0.45 : w * 0.41;
     const cy = h * 0.53;
     const orbitR = Math.min(w * (compact ? 0.32 : 0.27), h * 0.36, 162);
-
-    // Parallel ★ Distant Star reference arrows along the left side (-X direction)
-    ctx.save();
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.fillStyle = c.starRay;
-    ctx.textAlign = 'left';
-    ctx.fillText('← ★ Distant Stars (fixed direction)', 14, 24);
-    ctx.restore();
 
     // Earth's full 3D orbit ring around Sun
     ctx.save();
@@ -126,24 +126,18 @@ window.AstroModules.days = (() => {
     const ey = Math.sin(aEarth) * orbitR;
     const eP = project(ex, ey, 0, cx, cy);
 
-    // Reference angles at Earth:
-    // Distant Star direction is ALWAYS PI (-X)
-    // Sun direction from Earth is ALWAYS aEarth + PI
-    const starAng = Math.PI;
-    const sunAng = aEarth + Math.PI;
-    const curAng = Math.PI + SIDEREAL_PER_ORBIT * aEarth; // Earth arrow (day mode) or Moon angle (month mode)
-
-    // Are we currently in the "extra catch-up" gap right after Sidereal and before Solar/Synodic?
-    const inExtraGap = sCount > solCount;
-
     const drawEarthSystem = () => {
-      // 1. Distant Star reference line from Earth (always pointing -X!)
+      // 1. Reference ★ Distant Star line from Earth (fixed parallel to start of this day/month)
       const starTip = project(ex + Math.cos(starAng) * 86, ey + Math.sin(starAng) * 86, 0, cx, cy);
       ctx.save();
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = c.starRay;
       ctx.lineWidth = siderealFlash > 0.1 ? 2.6 : 1.4;
       ctx.beginPath(); ctx.moveTo(eP.x, eP.y); ctx.lineTo(starTip.x, starTip.y); ctx.stroke();
+      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.fillStyle = c.starRay;
+      ctx.textAlign = 'center';
+      ctx.fillText('★ Star (360°)', starTip.x, starTip.y - 6);
       ctx.restore();
 
       // 2. Line from Earth to Sun
@@ -154,17 +148,16 @@ window.AstroModules.days = (() => {
       ctx.beginPath(); ctx.moveTo(eP.x, eP.y); ctx.lineTo(sunP.x, sunP.y); ctx.stroke();
       ctx.restore();
 
-      // 3. Draw glowing orange extra-turn wedge whenever we are between Sidereal and Solar/Synodic!
+      // 3. Always show the clean extra-angle wedge between ★ Star (360°) and Sun as Earth nears Sidereal -> Solar!
       const wedgeR = mode === 'day' ? 46 : 48;
-      if (inExtraGap || solarFlash > 0.2) {
-        let diff = sunAng - starAng;
-        diff = ((diff % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        if (diff > 0.05 && diff < Math.PI) {
+      if (frac > 0.6 || solarFlash > 0.15) {
+        const diff = sunAng - starAng; // always between 0 and stepOrb (~20° or 30°)!
+        if (diff > 0.03) {
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(eP.x, eP.y);
-          for (let i = 0; i <= 14; i++) {
-            const a = starAng + (i / 14) * diff;
+          for (let i = 0; i <= 12; i++) {
+            const a = starAng + (i / 12) * diff;
             const pt = project(ex + Math.cos(a) * wedgeR, ey + Math.sin(a) * wedgeR, 0, cx, cy);
             ctx.lineTo(pt.x, pt.y);
           }
@@ -184,7 +177,7 @@ window.AstroModules.days = (() => {
         ctx.globalAlpha = siderealFlash;
         ctx.strokeStyle = c.starRay;
         ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(eP.x, eP.y, (24 + (1 - siderealFlash) * 24) * eP.scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(eP.x, eP.y, (22 + (1 - siderealFlash) * 26) * eP.scale, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
       if (solarFlash > 0.02) {
@@ -192,11 +185,11 @@ window.AstroModules.days = (() => {
         ctx.globalAlpha = solarFlash;
         ctx.strokeStyle = c.solarRay;
         ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(eP.x, eP.y, (24 + (1 - solarFlash) * 24) * eP.scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(eP.x, eP.y, (22 + (1 - solarFlash) * 26) * eP.scale, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
-      // 5. Earth (+ red observer arrow in Day mode, or orbiting Moon in Month mode)
+      // 5. Earth (+ spinning red observer arrow in Day mode, or orbiting Moon in Month mode)
       if (mode === 'day') {
         const eR = 20 * eP.scale;
         ctx.fillStyle = c.earth;
@@ -228,13 +221,13 @@ window.AstroModules.days = (() => {
         ctx.strokeStyle = c.muted; ctx.lineWidth = 1.2; ctx.stroke();
       }
 
-      // 6. Floating live event callout right above Earth when Sidereal or Solar hits!
-      if (siderealFlash > 0.12 || solarFlash > 0.12) {
+      // 6. Floating event callout right above Earth!
+      if (siderealFlash > 0.1 || solarFlash > 0.1) {
         const isSol = solarFlash >= siderealFlash;
         const alpha = Math.min(1, (isSol ? solarFlash : siderealFlash) * 1.4);
         const txt = isSol
-          ? (mode === 'day' ? `☀ SOLAR DAY #${solCount}! (24h)` : `🌑 SYNODIC MONTH #${solCount}! (29½d)`)
-          : (mode === 'day' ? `★ SIDEREAL DAY #${sCount}! (23h 56m)` : `★ SIDEREAL MONTH #${sCount}! (27⅓d)`);
+          ? (mode === 'day' ? `☀ 1 SOLAR DAY! (24h 00m)` : `🌑 1 SYNODIC MONTH! (29½ d)`)
+          : (mode === 'day' ? `★ 1 SIDEREAL DAY! (23h 56m 4s)` : `★ 1 SIDEREAL MONTH! (27⅓ d)`);
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.font = '700 12px system-ui, sans-serif';
@@ -243,7 +236,7 @@ window.AstroModules.days = (() => {
         const by = Math.max(36, eP.y - 54);
         ctx.fillStyle = c.cardBg;
         ctx.strokeStyle = isSol ? c.solarRay : c.starRay;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.roundRect(bx, by, tw, 24, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = isSol ? c.solarRay : c.starRay;
         ctx.textAlign = 'center';
@@ -266,50 +259,51 @@ window.AstroModules.days = (() => {
 
     if (eP.depth < sunP.depth) { drawEarthSystem(); drawSun(); } else { drawSun(); drawEarthSystem(); }
 
-    // Top-right Live Counter Card (shows Sidereal always hits FIRST, ahead of Solar!)
-    const boxW = compact ? 164 : 210;
-    const boxH = 122;
+    // Top-right Live Readout Card
+    const boxW = compact ? 168 : 218;
+    const boxH = 128;
     const boxX = w - boxW - 12;
     const boxY = 12;
     ctx.save();
     ctx.fillStyle = c.cardBg; ctx.strokeStyle = c.cardBorder; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
 
+    const degTurned = Math.round(frac * (360 + (stepOrb * 180) / Math.PI));
     ctx.font = '600 11.5px system-ui, sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'center';
-    ctx.fillText(mode === 'day' ? 'Continuous Day Counter' : 'Continuous Month Counter', boxX + boxW / 2, boxY + 20);
+    ctx.fillText(mode === 'day' ? 'Current Spin Progress' : 'Current Lunar Orbit', boxX + boxW / 2, boxY + 20);
 
-    ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace';
+    ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillStyle = inExtraGap ? c.solarRay : c.fg;
+    ctx.fillText(`${degTurned}° / ${Math.round(360 + (stepOrb * 180) / Math.PI)}°`, boxX + boxW / 2, boxY + 44);
+
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, monospace';
     ctx.fillStyle = c.starRay;
-    ctx.fillText(`★ Sidereal: ${sCount}`, boxX + boxW / 2, boxY + 46);
+    ctx.fillText(`★ Sidereal: ${siderealTotal}`, boxX + boxW / 2, boxY + 68);
     ctx.fillStyle = c.solarRay;
-    ctx.fillText(mode === 'day' ? `☀ Solar:    ${solCount}` : `🌑 Synodic:  ${solCount}`, boxX + boxW / 2, boxY + 68);
+    ctx.fillText(mode === 'day' ? `☀ Solar:    ${solarTotal}` : `🌑 Synodic:  ${solarTotal}`, boxX + boxW / 2, boxY + 88);
 
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = inExtraGap ? c.solarRay : c.muted;
     ctx.fillText(
       inExtraGap
-        ? (mode === 'day' ? '360° done → turning extra to Sun!' : '360° done → catching up to Sun!')
-        : (mode === 'day' ? 'Sidereal hits 1st (~4 min earlier)' : 'Sidereal hits 1st (~2.2 d earlier)'),
+        ? (mode === 'day' ? '360° done → +4 min extra to Noon!' : '360° done → +2.2 d extra to Sun!')
+        : (mode === 'day' ? '360° = 23h 56m • Noon = 24h' : '360° = 27⅓ d • New Moon = 29½ d'),
       boxX + boxW / 2,
-      boxY + 92
+      boxY + 112
     );
-    ctx.fillStyle = c.muted;
-    ctx.fillText('1 full orbit = +1 extra Sidereal!', boxX + boxW / 2, boxY + 110);
     ctx.restore();
 
-    // Bottom hint
     ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'left';
-    ctx.fillText('Drag to rotate 3D view  •  Watch ★ Sidereal flash first, then ☀ Solar/Synodic moments later!', 14, h - 14);
+    ctx.fillText('Drag to rotate 3D view  •  Same constant time scale for spin & orbit', 14, h - 14);
 
-    // Live explanation bar (fixed min-height -> zero layout shift)
     if (inExtraGap) {
       els.status.innerHTML = mode === 'day'
-        ? `<strong>Between Sidereal #${sCount} and Solar #${solCount + 1}:</strong> Earth finished a 360° spin (★ Sidereal = 23h 56m 4s) and is turning the extra ~1° (~4 min) to face the Sun again!`
-        : `<strong>Between Sidereal #${sCount} and Synodic #${solCount + 1}:</strong> Moon finished a 360° orbit (★ Sidereal = 27⅓ d) and is traveling the extra ~27° (~2.2 d) to reach New Moon!`;
+        ? `<strong>★ 1 Sidereal Day complete (360° = 23h 56m 4s)!</strong> Now Earth is spinning the extra orange wedge (~1° / ~4 min) to face the Sun again for <strong>☀ 1 Solar Day (24h)</strong>.`
+        : `<strong>★ 1 Sidereal Month complete (360° = 27⅓ d)!</strong> Now the Moon is traveling the extra orange wedge (~27° / ~2.2 d) to catch up to the Sun for <strong>🌑 1 Synodic Month (29½ d)</strong>.`;
     } else {
       els.status.innerHTML = mode === 'day'
-        ? `<strong>Continuous Orbit:</strong> Watch Earth spin past <strong>★ Sidereal Day (23h 56m 4s)</strong> first, then turn a bit extra to hit <strong>☀ Solar Day (24h 00m)</strong>. After 1 full year, Sidereal is ahead by +1!`
-        : `<strong>Continuous Orbit:</strong> Watch the Moon pass <strong>★ Sidereal Month (27⅓ d)</strong> first, then catch up to the Sun for <strong>🌑 Synodic Month (29½ d)</strong>.`;
+        ? `<strong>Day ${dayIdx + 1} in progress (${degTurned}°):</strong> Earth orbits smoothly while spinning. At <strong>360°</strong> it hits <strong>★ Sidereal Day</strong> first, then turns a bit extra (orange wedge) to hit <strong>☀ Solar Day</strong>!`
+        : `<strong>Month ${dayIdx + 1} in progress (${degTurned}°):</strong> Moon orbits smoothly around Earth. At <strong>360°</strong> it hits <strong>★ Sidereal Month</strong> first, then travels the orange wedge to hit <strong>🌑 Synodic Month</strong>!`;
     }
   }
 
@@ -327,11 +321,22 @@ window.AstroModules.days = (() => {
   }
 
   function tick(dt) {
-    if (siderealFlash > 0) siderealFlash = Math.max(0, siderealFlash - dt * 0.7);
-    if (solarFlash > 0) solarFlash = Math.max(0, solarFlash - dt * 0.7);
+    if (siderealFlash > 0) siderealFlash = Math.max(0, siderealFlash - dt * 0.75);
+    if (solarFlash > 0) solarFlash = Math.max(0, solarFlash - dt * 0.75);
+
     if (playing) {
-      aEarth += dt * speed;
-      syncCounts(true);
+      const { sidFrac } = getParams();
+      cycle += dt * speed;
+      const dIdx = Math.floor(cycle);
+      const frac = cycle - dIdx;
+      if (frac >= sidFrac && lastSiderealIdx < dIdx) {
+        lastSiderealIdx = dIdx;
+        siderealFlash = 1.0;
+      }
+      if (dIdx > lastSolarIdx) {
+        lastSolarIdx = dIdx;
+        solarFlash = 1.0;
+      }
       render();
     } else if (siderealFlash > 0 || solarFlash > 0) {
       render();
@@ -339,9 +344,9 @@ window.AstroModules.days = (() => {
   }
 
   function resetSim() {
-    aEarth = 0;
-    lastSiderealCount = 0;
-    lastSolarCount = 0;
+    cycle = 0;
+    lastSiderealIdx = -1;
+    lastSolarIdx = 0;
     siderealFlash = 0;
     solarFlash = 0;
     render();
@@ -351,7 +356,7 @@ window.AstroModules.days = (() => {
     mode = next;
     els.modeDay.classList.toggle('active-chip', mode === 'day');
     els.modeMonth.classList.toggle('active-chip', mode === 'month');
-    els.step2.textContent = mode === 'day' ? 'Jump: 1st Sidereal' : 'Jump: 1st Sidereal';
+    els.step2.textContent = 'Jump: 1st Sidereal';
     els.step3.textContent = mode === 'day' ? 'Jump: 1st Solar' : 'Jump: 1st Synodic';
     resetSim();
   }
@@ -376,18 +381,19 @@ window.AstroModules.days = (() => {
     els.modeMonth.addEventListener('click', () => setMode('month'));
     els.speed.addEventListener('input', () => { speed = Number(els.speed.value); });
 
-    // Jump buttons freeze at the exact 1st Sidereal or 1st Solar/Synodic moment for inspection
     els.step2.addEventListener('click', () => {
+      const { sidFrac } = getParams();
       playing = false; els.play.textContent = 'Play';
-      aEarth = (Math.PI * 2) / SIDEREAL_PER_ORBIT;
-      syncCounts(false);
+      cycle = Math.floor(cycle) + sidFrac;
+      lastSiderealIdx = Math.floor(cycle);
       siderealFlash = 1.0; solarFlash = 0;
       render();
     });
     els.step3.addEventListener('click', () => {
       playing = false; els.play.textContent = 'Play';
-      aEarth = (Math.PI * 2) / SOLAR_PER_ORBIT;
-      syncCounts(false);
+      cycle = Math.floor(cycle) + 1.0;
+      lastSolarIdx = Math.floor(cycle);
+      lastSiderealIdx = Math.floor(cycle) - 1;
       solarFlash = 1.0; siderealFlash = 0;
       render();
     });
