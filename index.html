@@ -538,6 +538,42 @@
     </footer>
   </div>
 
+  <!-- Floating Ask Gemini Tutor Chat Box -->
+  <button id="chat-fab" type="button" class="chat-fab" aria-label="Open Ask Gemini chat">
+    <span>✦ Ask Gemini</span>
+  </button>
+
+  <aside id="chat-drawer" class="chat-drawer hidden" aria-label="Astro Gemini Tutor">
+    <div class="chat-head">
+      <div class="chat-head-title">
+        <span>✦ Astro Tutor</span>
+        <span id="chat-statusPill" class="chat-pill">Offline Notes</span>
+      </div>
+      <div class="inline-meta" style="gap: 5px;">
+        <button id="chat-keyToggle" type="button" class="btn btn-mini" title="Set your Gemini API key">⚙ Key</button>
+        <button id="chat-clear" type="button" class="btn btn-mini" title="Clear chat">Clear</button>
+        <button id="chat-close" type="button" class="btn btn-mini" aria-label="Close chat">✕</button>
+      </div>
+    </div>
+
+    <div id="chat-keyBox" class="chat-keybox hidden">
+      <div class="muted">Paste your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio Gemini API key</a>. Stored only in your browser.</div>
+      <input id="chat-keyInput" type="password" placeholder="AIza..." autocomplete="off" />
+      <div class="toolbar-group">
+        <button id="chat-keySave" type="button" class="btn btn-primary" style="padding: 5px 10px;">Save Key</button>
+        <button id="chat-keyClear" type="button" class="btn btn-secondary" style="padding: 5px 10px;">Remove Key</button>
+      </div>
+    </div>
+
+    <div id="chat-suggestions" class="chat-suggestions"></div>
+    <div id="chat-messages" class="chat-messages"></div>
+
+    <form id="chat-form" class="chat-form">
+      <input id="chat-input" type="text" placeholder="Ask about astronomy…" autocomplete="off" />
+      <button id="chat-send" type="submit" class="btn btn-primary">Send</button>
+    </form>
+  </aside>
+
   <script src="js/moonphases.js"></script>
   <script src="js/eclipses.js"></script>
   <script src="js/seasons.js"></script>
@@ -546,6 +582,7 @@
   <script src="js/kepler.js"></script>
   <script src="js/planets.js?v=4"></script>
   <script src="js/quiz.js"></script>
+  <script src="js/chat.js?v=5"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

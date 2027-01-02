@@ -1,4 +1,4 @@
-const CACHE_NAME = 'astro-lab-v4';
+const CACHE_NAME = 'astro-lab-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,8 @@ const ASSETS = [
   './js/retrograde.js',
   './js/kepler.js',
   './js/planets.js',
-  './js/quiz.js'
+  './js/quiz.js',
+  './js/chat.js'
 ];
 
 self.addEventListener('install', (event) => {
