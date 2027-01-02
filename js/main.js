@@ -53,4 +53,11 @@
   // Initial resize for default tab
   switchTab('moonphases');
   requestAnimationFrame(loop);
+
+  // Register Offline PWA Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();

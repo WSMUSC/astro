@@ -15,8 +15,22 @@ window.AstroModules.planets = (() => {
 
   let filter = 'all';
   let selectedIdx = 4; // Jupiter
+  let stageMode = 'solar'; // 'solar' (3D Solar System & Halley's Comet) | 'nebula' (3D Nebular Theory Formation)
+  let nebProg = 0; // 0 -> 5 continuous across the 5 Nebular Theory stages!
   let simTime = 0;
   let playing = true;
+
+  // 200 deterministic 3D gas & dust particles for Nebular Theory simulation
+  const NEB_PARTICLES = Array.from({ length: 200 }, (_, i) => {
+    const s1 = Math.sin(i * 12.9898) * 43758.5453;
+    const s2 = Math.sin(i * 78.233) * 24634.6345;
+    const s3 = Math.sin(i * 39.425) * 15731.7431;
+    const r0 = 0.12 + (s1 - Math.floor(s1)) * 0.88;
+    const ang0 = (s2 - Math.floor(s2)) * Math.PI * 2;
+    const z0 = ((s3 - Math.floor(s3)) - 0.5) * 2;
+    const ringIdx = Math.min(7, Math.floor(r0 * 8));
+    return { r0, ang0, z0, ringIdx, isInner: r0 < 0.44 };
+  });
 
   let camYaw = -0.35;
   let camPitch = 0.56;
@@ -51,7 +65,147 @@ window.AstroModules.planets = (() => {
     return { x: cx + x1 * scale, y: cy - up * scale, depth, scale };
   }
 
+  function renderNebula3D() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const w = canvas.clientWidth || 760;
+    const h = canvas.clientHeight || 420;
+    ctx.fillStyle = isLight ? '#f1f5f9' : '#050811';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.fillStyle = isLight ? 'rgba(100,116,139,0.22)' : 'rgba(226,232,240,0.6)';
+    for (const s of stars) {
+      ctx.globalAlpha = s.a;
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+    const maxR = Math.min(w * 0.42, h * 0.44, 225);
+
+    // Stage progress values (0 -> 5):
+    // 0..1: Large slow nebula shrinking
+    // 1..2: Flattens into fast-spinning disk
+    // 2..3: Protosun ignites at center + frost line glows
+    // 3..4: Accretion into clumps / planetesimals
+    // 4..5: Clean rocky inner + gas/ice outer planets!
+    const shrink = 1 - Math.min(1, nebProg / 2) * 0.25;
+    const flat = Math.max(0, 1 - Math.min(1, Math.max(0, (nebProg - 0.5) / 1.4)));
+    const sunIgnite = Math.min(1, Math.max(0, (nebProg - 1.8) / 1.0));
+    const accrete = Math.min(1, Math.max(0, (nebProg - 2.8) / 1.3));
+    const spinBoost = 0.4 + Math.min(1, nebProg / 2) * 1.4;
+
+    // Draw frost line ring once Sun ignites
+    if (sunIgnite > 0.2) {
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = `rgba(56,189,248,${(sunIgnite * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      const frostR = maxR * 0.44 * shrink;
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const pt = project(Math.cos(a) * frostR, Math.sin(a) * frostR, 0, cx, cy);
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw particles (smoothly clumping into 8 orbiting planets during accretion!)
+    const ringRadii = [0.20, 0.28, 0.36, 0.43, 0.58, 0.72, 0.85, 0.96];
+    const items = [];
+
+    NEB_PARTICLES.forEach((pt) => {
+      const targetR = ringRadii[pt.ringIdx];
+      const rNorm = pt.r0 * (1 - accrete) + targetR * accrete;
+      const targetAng = simTime * (1.8 / (0.3 + targetR)) + pt.ringIdx * 1.1;
+      const freeAng = pt.ang0 + simTime * spinBoost * (1.2 / (0.35 + pt.r0));
+      let dAng = targetAng - freeAng;
+      while (dAng > Math.PI) dAng -= Math.PI * 2;
+      while (dAng < -Math.PI) dAng += Math.PI * 2;
+      const ang = freeAng + dAng * accrete;
+
+      const R = rNorm * maxR * shrink;
+      const wx = Math.cos(ang) * R;
+      const wy = Math.sin(ang) * R;
+      const wz = pt.z0 * maxR * 0.55 * flat;
+      const pr = project(wx, wy, wz, cx, cy);
+      items.push({
+        depth: pr.depth,
+        draw: () => {
+          ctx.fillStyle = pt.isInner ? '#f59e0b' : '#38bdf8';
+          ctx.globalAlpha = 0.75 * (1 - accrete * 0.55);
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, (2.2 + (1 - accrete) * 1.2) * pr.scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      });
+    });
+
+    // Growing planets during steps 4 & 5
+    if (accrete > 0.25) {
+      ringRadii.forEach((rN, idx) => {
+        const ang = simTime * (1.8 / (0.3 + rN)) + idx * 1.1;
+        const R = rN * maxR * shrink;
+        const pr = project(Math.cos(ang) * R, Math.sin(ang) * R, 0, cx, cy);
+        const pCol = PLANETS[idx].color;
+        const pR = (idx < 4 ? 4.8 : (idx === 4 ? 10 : 8)) * accrete * pr.scale;
+        items.push({
+          depth: pr.depth,
+          draw: () => {
+            ctx.fillStyle = pCol;
+            ctx.beginPath(); ctx.arc(pr.x, pr.y, pR, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      });
+    }
+
+    // Center Protosun / Ignited Sun
+    const sunP = project(0, 0, 0, cx, cy);
+    items.push({
+      depth: sunP.depth,
+      draw: () => {
+        const sr = (8 + sunIgnite * 13) * sunP.scale;
+        const glow = ctx.createRadialGradient(sunP.x, sunP.y, sr * 0.2, sunP.x, sunP.y, sr * (2.6 + sunIgnite));
+        glow.addColorStop(0, `rgba(254,240,138,${(0.35 + sunIgnite * 0.55).toFixed(2)})`);
+        glow.addColorStop(0.5, `rgba(245,158,11,${(0.2 + sunIgnite * 0.35).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(245,158,11,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(sunP.x, sunP.y, sr * (2.6 + sunIgnite), 0, Math.PI * 2); ctx.fill();
+        if (sunIgnite > 0.15) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(sunP.x, sunP.y, sr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    });
+
+    items.sort((a, b) => a.depth - b.depth).forEach((it) => it.draw());
+
+    // Step indicator badge (top-left)
+    const stepNum = Math.min(5, Math.floor(nebProg) + 1);
+    const stepTitles = [
+      '1. Rotating Nebula — Gas & dust cloud begins to shrink',
+      '2. Flattening — Spins faster & flattens into a disk',
+      '3. Sun Ignites — Protosun forms at center (hot inner / icy outer)',
+      '4. Accretion — Solid bits collide & stick into planetesimals',
+      '5. Planets Formed — Rocky inner planets & gas/ice Jovian planets!'
+    ];
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillStyle = isLight ? '#0f172a' : '#f1f5f9';
+    ctx.textAlign = 'left';
+    ctx.fillText(stepTitles[stepNum - 1], 14, 24);
+    ctx.font = '11.5px system-ui, sans-serif';
+    ctx.fillStyle = '#f59e0b'; ctx.fillText('● Inner: Metals & rock (too hot for ice)', 14, 44);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('● Outer: Ices & gases (beyond frost line)', 14, 60);
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.fillText('Drag to rotate 3D Nebula  •  Click steps 1–5 above to jump', 14, h - 14);
+  }
+
   function render3DSolarSystem() {
+    if (stageMode === 'nebula') { renderNebula3D(); return; }
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     const w = canvas.clientWidth || 760;
     const h = canvas.clientHeight || 420;
@@ -280,7 +434,11 @@ window.AstroModules.planets = (() => {
   }
 
   function tick(dt) {
-    if (playing) { simTime += dt * 0.8; render3DSolarSystem(); }
+    if (playing) {
+      simTime += dt * 0.8;
+      if (stageMode === 'nebula') nebProg = (nebProg + dt * 0.35) % 5.6;
+      render3DSolarSystem();
+    }
   }
 
   function render() { render3DSolarSystem(); renderPlanets(); }
@@ -290,11 +448,37 @@ window.AstroModules.planets = (() => {
     ctx = canvas.getContext('2d');
     els = {
       togglePlay: document.getElementById('cm-togglePlay'),
+      modeSolar: document.getElementById('cm-modeSolar'),
+      modeNebula: document.getElementById('cm-modeNebula'),
+      nebSteps: document.getElementById('cm-nebSteps'),
       grid: document.getElementById('pl-grid'),
       detail: document.getElementById('pl-detail')
     };
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
+    if (els.modeSolar && els.modeNebula) {
+      els.modeSolar.addEventListener('click', () => {
+        stageMode = 'solar';
+        els.modeSolar.classList.add('active-chip');
+        els.modeNebula.classList.remove('active-chip');
+        if (els.nebSteps) els.nebSteps.classList.add('hidden');
+        render3DSolarSystem();
+      });
+      els.modeNebula.addEventListener('click', () => {
+        stageMode = 'nebula';
+        nebProg = 0;
+        els.modeNebula.classList.add('active-chip');
+        els.modeSolar.classList.remove('active-chip');
+        if (els.nebSteps) els.nebSteps.classList.remove('hidden');
+        render3DSolarSystem();
+      });
+    }
+    document.querySelectorAll('[data-neb-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        nebProg = Number(btn.dataset.nebStep);
+        render3DSolarSystem();
+      });
+    });
     document.querySelectorAll('[data-pl-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         filter = btn.dataset.plFilter;

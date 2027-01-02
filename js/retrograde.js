@@ -1,11 +1,12 @@
 window.AstroModules = window.AstroModules || {};
 
 window.AstroModules.retrograde = (() => {
-  let mode = 'mars'; // 'mars' (Retrograde Motion) | 'venus' (Galileo's Phases of Venus)
+  let mode = 'mars'; // 'mars' | 'venus' | 'eratosthenes'
   let playing = true;
   let speed = 1.0;
   let simTime = 0;
   let trail = [];
+  let eratoAngleDeg = 7.2; // 7.2° = 1/50 of 360° (Syene to Alexandria = 800 km -> 40,000 km!)
 
   let camYaw = -0.25;
   let camPitch = 0.78;
@@ -294,11 +295,102 @@ window.AstroModules.retrograde = (() => {
       ctx.fillStyle = illum > 55 ? '#fbbf24' : '#cbd5e1';
       ctx.fillText(illum > 55 ? 'Full/Gibbous (Disproves Geocentric!)' : 'Large Crescent (Close to Earth)', tcx, boxY + boxH - 10);
       ctx.restore();
+    } else if (mode === 'eratosthenes') {
+      // === ERATOSTHENES' SHADOW EXPERIMENT (Measuring Earth's Circumference!) ===
+      const ex = compact ? w * 0.42 : w * 0.36;
+      const ey = h * 0.56;
+      const eR = Math.min(w * 0.28, h * 0.34, 132);
+      const thetaRad = (eratoAngleDeg * Math.PI) / 180;
+
+      // Parallel incoming sunlight rays from right (+X)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+      ctx.fillStyle = '#f59e0b';
+      ctx.lineWidth = 1.8;
+      for (let yOff = -eR * 0.8; yOff <= eR * 0.8; yOff += eR * 0.4) {
+        const y = ey + yOff;
+        ctx.beginPath(); ctx.moveTo(w - 18, y); ctx.lineTo(ex + eR + 30, y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Earth disc
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ex, ey, eR, 0, Math.PI * 2); ctx.fillStyle = '#172554'; ctx.fill();
+      ctx.beginPath(); ctx.arc(ex, ey, eR, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = '#3b82f6'; ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,0.5)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(ex, ey, eR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // City 1: Syene (angle = 0, straight right -> Sun shines straight down well, 0° shadow!)
+      const syX = ex + eR, syY = ey;
+      ctx.save();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(syX + 60, syY); ctx.stroke();
+      ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(syX, syY, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '600 11.5px system-ui, sans-serif'; ctx.fillStyle = '#22c55e'; ctx.textAlign = 'left';
+      ctx.fillText('Syene (0° shadow — Sun straight down well)', syX + 10, syY + 16);
+      ctx.restore();
+
+      // City 2: Alexandria at angle = -thetaRad (north along Earth's curve)
+      const alX = ex + Math.cos(-thetaRad) * eR;
+      const alY = ey + Math.sin(-thetaRad) * eR;
+      const obeliskH = 38;
+      const tipX = ex + Math.cos(-thetaRad) * (eR + obeliskH);
+      const tipY = ey + Math.sin(-thetaRad) * (eR + obeliskH);
+
+      // Radius line from Earth center through Alexandria & obelisk
+      ctx.save();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(tipX, tipY); ctx.stroke();
+
+      // Sun ray grazing top of obelisk horizontally left -> casts shadow!
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(tipX + 75, tipY); ctx.lineTo(tipX - 38, tipY); ctx.stroke();
+
+      // Central angle wedge θ at Earth's center
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.arc(ex, ey, 46, -thetaRad, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(249,115,22,0.38)'; ctx.fill();
+      ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.fillStyle = '#f97316'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`θ = ${eratoAngleDeg.toFixed(1)}°`, ex + 52, ey - Math.max(6, Math.sin(thetaRad * 0.5) * 46));
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(`Alexandria (${eratoAngleDeg.toFixed(1)}° shadow!)`, tipX + 10, tipY - 8);
+      ctx.restore();
+
+      // Floating Eratosthenes Math Card (top-right)
+      const frac = 360 / eratoAngleDeg;
+      const distKm = Math.round((eratoAngleDeg / 7.2) * 800);
+      const circKm = Math.round(frac * distKm);
+      ctx.save();
+      ctx.fillStyle = c.cardBg; ctx.strokeStyle = c.cardBorder; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, 165, 10); ctx.fill(); ctx.stroke();
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'center';
+      ctx.fillText("Eratosthenes' Calculation", boxX + boxW / 2, boxY + 22);
+      ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = '#f97316';
+      ctx.fillText(`Angle θ = ${eratoAngleDeg.toFixed(1)}°`, boxX + boxW / 2, boxY + 48);
+      ctx.font = '12px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = c.fg;
+      ctx.fillText(`360° / ${eratoAngleDeg.toFixed(1)}° = ${frac.toFixed(1)} slices`, boxX + boxW / 2, boxY + 72);
+      ctx.fillText(`City distance = ${distKm.toLocaleString()} km`, boxX + boxW / 2, boxY + 94);
+      ctx.font = '700 13px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = '#22c55e';
+      ctx.fillText(`Earth ≈ ${circKm.toLocaleString()} km`, boxX + boxW / 2, boxY + 122);
+      ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.muted;
+      ctx.fillText('(Real Earth ≈ 40,075 km!)', boxX + boxW / 2, boxY + 144);
+      ctx.restore();
     }
 
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillStyle = c.muted; ctx.textAlign = 'left';
-    ctx.fillText('Drag to rotate 3D view  •  Watch Earth overtake Mars or switch to Galileo\'s Phases of Venus', 14, h - 14);
+    ctx.fillText(
+      mode === 'eratosthenes'
+        ? 'Use the slider below to move Alexandria north/south and watch the shadow angle θ change!'
+        : 'Drag to rotate 3D view  •  Watch Earth overtake Mars or switch to Galileo\'s Phases of Venus',
+      14,
+      h - 14
+    );
   }
 
   function resize() {
@@ -323,6 +415,8 @@ window.AstroModules.retrograde = (() => {
     trail = [];
     els.modeMars.classList.toggle('active-chip', mode === 'mars');
     els.modeVenus.classList.toggle('active-chip', mode === 'venus');
+    if (els.modeErato) els.modeErato.classList.toggle('active-chip', mode === 'eratosthenes');
+    if (els.eratoRow) els.eratoRow.classList.toggle('hidden', mode !== 'eratosthenes');
     render();
   }
 
@@ -334,6 +428,10 @@ window.AstroModules.retrograde = (() => {
       reset: document.getElementById('rt-reset'),
       modeMars: document.getElementById('rt-modeMars'),
       modeVenus: document.getElementById('rt-modeVenus'),
+      modeErato: document.getElementById('rt-modeErato'),
+      eratoRow: document.getElementById('rt-eratoRow'),
+      eratoSlider: document.getElementById('rt-eratoSlider'),
+      eratoVal: document.getElementById('rt-eratoVal'),
       speed: document.getElementById('rt-speed')
     };
 
@@ -341,6 +439,14 @@ window.AstroModules.retrograde = (() => {
     els.reset.addEventListener('click', () => { trail = []; render(); });
     els.modeMars.addEventListener('click', () => setMode('mars'));
     els.modeVenus.addEventListener('click', () => setMode('venus'));
+    if (els.modeErato) els.modeErato.addEventListener('click', () => setMode('eratosthenes'));
+    if (els.eratoSlider) {
+      els.eratoSlider.addEventListener('input', () => {
+        eratoAngleDeg = Number(els.eratoSlider.value);
+        if (els.eratoVal) els.eratoVal.textContent = `${eratoAngleDeg.toFixed(1)}°`;
+        render();
+      });
+    }
     els.speed.addEventListener('input', () => { speed = Number(els.speed.value); });
 
     document.querySelectorAll('[data-rt-cam]').forEach((btn) => {

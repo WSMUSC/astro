@@ -36,7 +36,7 @@
         <button class="tab-btn" data-tab="eclipses" role="tab" aria-selected="false">2. Eclipses</button>
         <button class="tab-btn" data-tab="seasons" role="tab" aria-selected="false">3. Seasons</button>
         <button class="tab-btn" data-tab="days" role="tab" aria-selected="false">4. Solar &amp; Sidereal</button>
-        <button class="tab-btn" data-tab="retrograde" role="tab" aria-selected="false">5. Retrograde &amp; Venus</button>
+        <button class="tab-btn" data-tab="retrograde" role="tab" aria-selected="false">5. Early Astro</button>
         <button class="tab-btn" data-tab="kepler" role="tab" aria-selected="false">6. Kepler &amp; Gravity</button>
         <button class="tab-btn" data-tab="planets" role="tab" aria-selected="false">7. Planets &amp; Comets</button>
         <button class="tab-btn" data-tab="quiz" role="tab" aria-selected="false">8. Study &amp; Quiz</button>
@@ -171,7 +171,7 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="se-togglePlay" type="button" class="btn btn-primary">Pause</button>
-          <button id="se-toggleFocus" type="button" class="btn btn-secondary">Focus: Earth Close-Up</button>
+          <button id="se-toggleFocus" type="button" class="btn btn-secondary">Mode: Sun Orbit</button>
           <label class="inline-label">Country
             <select id="se-country" class="btn btn-chip" style="padding: 5px 8px;">
               <option value="thailand" selected>Thailand</option>
@@ -288,8 +288,9 @@
         <div class="toolbar-group">
           <button id="rt-togglePlay" type="button" class="btn btn-primary">Pause</button>
           <button id="rt-reset" type="button" class="btn btn-secondary">Reset Trail</button>
-          <button id="rt-modeMars" type="button" class="btn btn-chip active-chip">Retrograde Motion (Mars)</button>
-          <button id="rt-modeVenus" type="button" class="btn btn-chip">Galileo's Phases of Venus</button>
+          <button id="rt-modeMars" type="button" class="btn btn-chip active-chip">Retrograde (Mars)</button>
+          <button id="rt-modeVenus" type="button" class="btn btn-chip">Phases of Venus</button>
+          <button id="rt-modeErato" type="button" class="btn btn-chip">Eratosthenes' Shadow</button>
           <button data-rt-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
           <button data-rt-cam="top" type="button" class="btn btn-chip">Top-Down</button>
         </div>
@@ -303,6 +304,13 @@
       <article class="card panel">
         <div id="rt-stageWrap" class="canvas-wrap">
           <canvas id="rt-stageCanvas" class="draggable" style="height: 440px;"></canvas>
+        </div>
+        <div id="rt-eratoRow" class="slider-group hidden">
+          <div class="slider-row">
+            <label for="rt-eratoSlider">Alexandria Shadow Angle θ (Eratosthenes measured ~7.2°)</label>
+            <span id="rt-eratoVal" class="mono muted">7.2°</span>
+          </div>
+          <input id="rt-eratoSlider" type="range" min="2" max="35" step="0.2" value="7.2" />
         </div>
       </article>
 
@@ -382,15 +390,24 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="cm-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button id="cm-modeSolar" type="button" class="btn btn-chip active-chip">3D Solar System &amp; Comet</button>
+          <button id="cm-modeNebula" type="button" class="btn btn-chip">3D Nebular Theory</button>
           <button data-cm-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
           <button data-cm-cam="top" type="button" class="btn btn-chip">Top-Down</button>
           <button data-cm-cam="side" type="button" class="btn btn-chip">Side View</button>
         </div>
         <div class="toolbar-group">
-          <span class="preset-label">Filter Planets:</span>
+          <div id="cm-nebSteps" class="toolbar-group hidden">
+            <button data-neb-step="0" type="button" class="btn btn-mini">1. Nebula</button>
+            <button data-neb-step="1.2" type="button" class="btn btn-mini">2. Disk</button>
+            <button data-neb-step="2.3" type="button" class="btn btn-mini">3. Sun</button>
+            <button data-neb-step="3.4" type="button" class="btn btn-mini">4. Accretion</button>
+            <button data-neb-step="4.6" type="button" class="btn btn-mini">5. Planets</button>
+          </div>
+          <span class="preset-label">Planets:</span>
           <button data-pl-filter="all" type="button" class="btn btn-mini active-chip">All (9)</button>
-          <button data-pl-filter="terrestrial" type="button" class="btn btn-mini">Terrestrial (Inner)</button>
-          <button data-pl-filter="jovian" type="button" class="btn btn-mini">Jovian (Outer)</button>
+          <button data-pl-filter="terrestrial" type="button" class="btn btn-mini">Terrestrial</button>
+          <button data-pl-filter="jovian" type="button" class="btn btn-mini">Jovian</button>
         </div>
       </div>
 
@@ -442,6 +459,7 @@
         <div class="toolbar-group">
           <button id="qz-modeFlash" type="button" class="btn btn-primary">Flashcards (Cover &amp; Recall)</button>
           <button id="qz-modeQuiz" type="button" class="btn btn-secondary">Multiple-Choice Quiz</button>
+          <button id="qz-modeMatch" type="button" class="btn btn-secondary">Speed Match Game</button>
         </div>
         <div class="toolbar-group">
           <span class="preset-label">Topic:</span>
@@ -488,6 +506,28 @@
         <div class="flash-actions">
           <button id="qz-nextQ" type="button" class="btn btn-primary hidden">Next Question →</button>
           <button id="qz-restartQ" type="button" class="btn btn-secondary">New Quiz Set</button>
+        </div>
+      </div>
+
+      <!-- Speed Match Game View -->
+      <div id="qz-matchView" class="card panel hidden">
+        <div class="panel-head">
+          <div class="toolbar-group">
+            <button id="qz-matchAstro" type="button" class="btn btn-mini active-chip">Who Did What? (Astronomers)</button>
+            <button id="qz-matchMixed" type="button" class="btn btn-mini">Easily Mixed Up Pairs</button>
+          </div>
+          <div class="inline-meta">
+            <span id="qz-matchProgress" class="mono muted">Matched: 0 / 6</span>
+            <span id="qz-matchMistakes" class="badge">Mistakes: 0</span>
+          </div>
+        </div>
+        <div class="two-col-grid" style="gap: 12px;">
+          <div id="qz-matchTerms" class="left-col" style="gap: 8px;"></div>
+          <div id="qz-matchDefs" class="right-col" style="gap: 8px;"></div>
+        </div>
+        <div id="qz-matchFeedback" class="quiz-feedback">Click a term on the left, then click its matching description on the right.</div>
+        <div class="flash-actions">
+          <button id="qz-matchRestart" type="button" class="btn btn-primary">New Round</button>
         </div>
       </div>
     </section>

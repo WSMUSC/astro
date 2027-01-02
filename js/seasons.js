@@ -15,8 +15,9 @@ window.AstroModules.seasons = (() => {
   let axialTilt = 23.5;
   let countryIdx = 0; // Thailand by default
   let playing = true;
-  let focusMode = 'sun'; // 'sun' (Full 3D Orbit) | 'earth' (3D Tilted Earth Close-Up)
-  const DAYS_PER_VISUAL_SPIN = 6; // Synchronized time scale (~61 spins/year -> calm spin while Earth visibly orbits)
+  let focusMode = 'sun'; // 'sun' | 'earth' | 'precession'
+  let precYear = 2000;   // 2000 -> 28000 (26,000-year precession wobble!)
+  const DAYS_PER_VISUAL_SPIN = 6;
 
   let camYaw = -0.32;
   let camPitch = 0.44;
@@ -409,6 +410,87 @@ window.AstroModules.seasons = (() => {
         drawEarthWithTilt(ex, ey, 0, 18, [sunOffX - ex, -ey, 0], c, cx, cy, true);
       }
       drawOrbit(true);
+    } else if (focusMode === 'precession') {
+      // === 26,000-YEAR PRECESSION WOBBLE MODE ===
+      const precAng = ((precYear - 2000) / 26000) * Math.PI * 2;
+      const eR = Math.min(w, h) * 0.19;
+      const tiltRad = (axialTilt * Math.PI) / 180;
+      const coneH = eR * 2.25;
+      const coneR = Math.tan(tiltRad) * coneH;
+
+      // Draw precession circle in the sky (top cone rim)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251,191,36,0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        const pt = project(Math.cos(a) * coneR, Math.sin(a) * coneR, coneH, cx, cy);
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // ★ Polaris (at precAng = 0, Today / Year 2000) and ★ Vega (at precAng = PI, Year 15,000)
+      const polP = project(coneR, 0, coneH, cx, cy);
+      const vegP = project(-coneR, 0, coneH, cx, cy);
+      ctx.save();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(polP.x, polP.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(vegP.x, vegP.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('★ Polaris (Today)', polP.x, polP.y - 10);
+      ctx.fillText('★ Vega (~13,000 yrs)', vegP.x, vegP.y - 10);
+      ctx.restore();
+
+      // Earth at center with slowly precessing North-South axis
+      const eProj = project(0, 0, 0, cx, cy);
+      const axX = Math.sin(tiltRad) * Math.cos(precAng);
+      const axY = Math.sin(tiltRad) * Math.sin(precAng);
+      const axZ = Math.cos(tiltRad);
+      const nTip = project(axX * coneH / Math.cos(tiltRad), axY * coneH / Math.cos(tiltRad), coneH, cx, cy);
+      const sTip = project(-axX * eR * 1.45, -axY * eR * 1.45, -axZ * eR * 1.45, cx, cy);
+
+      // Subtle translucent cone sides
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251,191,36,0.22)';
+      ctx.beginPath(); ctx.moveTo(eProj.x, eProj.y); ctx.lineTo(polP.x, polP.y); ctx.moveTo(eProj.x, eProj.y); ctx.lineTo(vegP.x, vegP.y); ctx.stroke();
+      ctx.restore();
+
+      // Precessing red axis
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sTip.x, sTip.y); ctx.lineTo(nTip.x, nTip.y); ctx.stroke();
+      ctx.restore();
+
+      drawLitSphere3D(eProj.x, eProj.y, eR * eProj.scale, [1, 0, 0], c.earthLit, c.earthDark, 'rgba(148,163,184,0.5)');
+
+      // Highlight tip pointer on the precession circle
+      ctx.fillStyle = c.axis;
+      ctx.beginPath(); ctx.arc(nTip.x, nTip.y, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      // Floating Precession Readout Card (top-right)
+      const boxW = compact ? 164 : 204;
+      const boxH = 112;
+      const boxX = w - boxW - 12;
+      const boxY = 12;
+      ctx.save();
+      ctx.fillStyle = c.cardBg; ctx.strokeStyle = c.cardBorder; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+      ctx.font = '600 11.5px system-ui, sans-serif'; ctx.fillStyle = c.muted; ctx.textAlign = 'center';
+      ctx.fillText('Axial Precession (Wobble)', boxX + boxW / 2, boxY + 20);
+      ctx.font = '700 14px ui-monospace, SFMono-Regular, monospace'; ctx.fillStyle = c.orbitFront;
+      ctx.fillText(`Year ${Math.round(precYear).toLocaleString()}`, boxX + boxW / 2, boxY + 46);
+      const nearPolaris = Math.cos(precAng) > 0.45;
+      const nearVega = Math.cos(precAng) < -0.45;
+      ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#fef08a';
+      ctx.fillText(nearPolaris ? 'North Star: ★ Polaris' : nearVega ? 'North Star: ★ Vega' : 'Between Polaris & Vega', boxX + boxW / 2, boxY + 72);
+      ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = c.muted;
+      ctx.fillText('1 full wobble = 26,000 years', boxX + boxW / 2, boxY + 96);
+      ctx.restore();
     } else {
       // === EARTH CLOSE-UP MODE ===
       // Sun rays arrive from direction L = (-cos(orbitAng), -sin(orbitAng), 0)
@@ -435,12 +517,18 @@ window.AstroModules.seasons = (() => {
       drawEarthWithTilt(0, 0, 0, eR, [lx, ly, 0], c, cx, cy, true);
     }
 
-    drawFlashlightInset(c, subSolarLat, w, compact);
+    if (focusMode !== 'precession') drawFlashlightInset(c, subSolarLat, w, compact);
 
     ctx.font = '12px system-ui, sans-serif';
     ctx.fillStyle = c.muted;
     ctx.textAlign = 'left';
-    ctx.fillText('Drag to rotate 3D view  •  Red axis always points toward Polaris  •  Try setting Tilt to 0°!', 14, h - 14);
+    ctx.fillText(
+      focusMode === 'precession'
+        ? 'Drag to rotate 3D view  •  Earth\'s axis wobbles like a spinning top once every 26,000 years'
+        : 'Drag to rotate 3D view  •  Red axis always points toward Polaris  •  Try setting Tilt to 0°!',
+      14,
+      h - 14
+    );
 
     els.daySlider.value = Math.round(dayOfYear);
     els.dayVal.textContent = `${dayToDate(dayOfYear)} (Day ${Math.round(dayOfYear)})`;
@@ -462,7 +550,8 @@ window.AstroModules.seasons = (() => {
 
   function tick(dt) {
     if (playing) {
-      dayOfYear = (dayOfYear + dt * 4.5) % 365.25;
+      if (focusMode === 'precession') precYear = 2000 + ((precYear - 2000 + dt * 2400) % 26000);
+      else dayOfYear = (dayOfYear + dt * 4.5) % 365.25;
       render();
     }
   }
@@ -490,8 +579,11 @@ window.AstroModules.seasons = (() => {
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
     els.toggleFocus.addEventListener('click', () => {
-      focusMode = focusMode === 'sun' ? 'earth' : 'sun';
-      els.toggleFocus.textContent = focusMode === 'sun' ? 'Focus: Earth Close-Up' : 'Focus: Sun Orbit';
+      if (focusMode === 'sun') focusMode = 'earth';
+      else if (focusMode === 'earth') focusMode = 'precession';
+      else focusMode = 'sun';
+      const labels = { sun: 'Mode: Sun Orbit', earth: 'Mode: Earth Close-Up', precession: 'Mode: Precession (26,000 y)' };
+      els.toggleFocus.textContent = labels[focusMode];
       render();
     });
     els.daySlider.addEventListener('input', () => { playing = false; els.togglePlay.textContent = 'Play'; dayOfYear = Number(els.daySlider.value); render(); });

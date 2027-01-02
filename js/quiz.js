@@ -43,12 +43,49 @@ window.AstroModules.quiz = (() => {
     { cat: 'why', q: 'Explain why Jupiter\'s moon Io has active volcanoes.', a: 'Gravitational tidal pulling from Jupiter and its other moons flexes Io, generating internal heat.' }
   ];
 
-  let mode = 'flash'; // 'flash' | 'quiz'
+  const MATCH_SETS = {
+    astronomers: [
+      { term: 'Aristotle', def: 'Earth is round (casts a curved shadow on the Moon)' },
+      { term: 'Eratosthenes', def: 'Measured Earth\'s size from 7° shadow angles' },
+      { term: 'Aristarchus', def: 'First Sun-centred (heliocentric) model' },
+      { term: 'Hipparchus', def: 'Catalogued ~850 stars in 6 brightness groups' },
+      { term: 'Ptolemy', def: 'Geocentric model predicting retrograde motion' },
+      { term: 'Copernicus', def: 'Sun at center, but still used circles' },
+      { term: 'Tycho Brahe', def: 'Most precise pre-telescope Mars data' },
+      { term: 'Kepler', def: 'Three laws of elliptical planetary motion' },
+      { term: 'Galileo', def: 'Telescope: 4 moons of Jupiter & Phases of Venus' },
+      { term: 'Newton', def: 'Law of universal gravitation (1/d²)' }
+    ],
+    mixed: [
+      { term: 'Rotation', def: 'Spin on an axis → day and night' },
+      { term: 'Revolution', def: 'Orbit around another body' },
+      { term: 'Precession', def: 'Slow 26,000-year wobble of Earth\'s axis' },
+      { term: 'Perihelion', def: 'Earth closest to the Sun (January)' },
+      { term: 'Aphelion', def: 'Earth farthest from the Sun (July)' },
+      { term: 'Perigee', def: 'Moon closest to Earth' },
+      { term: 'Apogee', def: 'Moon farthest from Earth' },
+      { term: 'Solar Day', def: 'Noon to noon (24 h)' },
+      { term: 'Sidereal Day', def: 'One 360° turn vs. stars (23 h 56 m 4 s)' },
+      { term: 'Meteoroid', def: 'Small solid particle in space' },
+      { term: 'Meteor', def: 'Streak of light burning in the atmosphere' },
+      { term: 'Meteorite', def: 'Piece that reaches the ground' }
+    ]
+  };
+
+  let mode = 'flash'; // 'flash' | 'quiz' | 'match'
   let cat = 'all';
   let deck = [...CARDS];
   let idx = 0;
   let revealed = false;
   const mastered = new Set();
+
+  // Match game state
+  let matchTopic = 'astronomers';
+  let matchPairs = [];
+  let selectedTerm = null;
+  let selectedDef = null;
+  let matchedSet = new Set();
+  let matchMistakes = 0;
 
   // Quiz state
   let quizSet = [];
@@ -145,13 +182,105 @@ window.AstroModules.quiz = (() => {
     });
   }
 
+  function startMatch() {
+    const pool = MATCH_SETS[matchTopic] || MATCH_SETS.astronomers;
+    matchPairs = shuffleArr(pool).slice(0, 6);
+    selectedTerm = null;
+    selectedDef = null;
+    matchedSet = new Set();
+    matchMistakes = 0;
+    renderMatch();
+  }
+
+  function renderMatch() {
+    els.matchProgress.textContent = `Matched: ${matchedSet.size} / ${matchPairs.length}`;
+    els.matchMistakes.textContent = `Mistakes: ${matchMistakes}`;
+
+    if (!els.matchTerms.dataset.roundId || els.matchTerms.dataset.roundId !== matchPairs.map((p) => p.term).join('|')) {
+      els.matchTerms.dataset.roundId = matchPairs.map((p) => p.term).join('|');
+      const termsShuf = shuffleArr(matchPairs);
+      const defsShuf = shuffleArr(matchPairs);
+
+      els.matchTerms.innerHTML = '';
+      termsShuf.forEach((p) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'quiz-opt match-btn';
+        b.dataset.term = p.term;
+        b.textContent = p.term;
+        b.addEventListener('click', () => onPickMatch('term', p.term));
+        els.matchTerms.appendChild(b);
+      });
+
+      els.matchDefs.innerHTML = '';
+      defsShuf.forEach((p) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'quiz-opt match-btn';
+        b.dataset.term = p.term;
+        b.textContent = p.def;
+        b.addEventListener('click', () => onPickMatch('def', p.term));
+        els.matchDefs.appendChild(b);
+      });
+    }
+
+    els.matchTerms.querySelectorAll('.match-btn').forEach((b) => {
+      const done = matchedSet.has(b.dataset.term);
+      b.disabled = done;
+      b.classList.toggle('correct', done);
+      b.classList.toggle('active-chip', !done && selectedTerm === b.dataset.term);
+    });
+    els.matchDefs.querySelectorAll('.match-btn').forEach((b) => {
+      const done = matchedSet.has(b.dataset.term);
+      b.disabled = done;
+      b.classList.toggle('correct', done);
+      b.classList.toggle('active-chip', !done && selectedDef === b.dataset.term);
+    });
+
+    if (matchedSet.size === matchPairs.length && matchPairs.length > 0) {
+      els.matchFeedback.textContent = `Round complete! All ${matchPairs.length} matched with ${matchMistakes} mistake${matchMistakes === 1 ? '' : 's'}. Click "New Round" to play again!`;
+    } else {
+      els.matchFeedback.textContent = 'Click a term on the left, then click its matching description on the right.';
+    }
+  }
+
+  function onPickMatch(side, key) {
+    if (matchedSet.has(key)) return;
+    if (side === 'term') selectedTerm = key;
+    else selectedDef = key;
+
+    if (selectedTerm && selectedDef) {
+      if (selectedTerm === selectedDef) {
+        matchedSet.add(selectedTerm);
+        selectedTerm = null;
+        selectedDef = null;
+      } else {
+        matchMistakes++;
+        const wrongT = selectedTerm, wrongD = selectedDef;
+        selectedTerm = null;
+        selectedDef = null;
+        els.matchFeedback.textContent = `Not a match — try again!`;
+        els.matchTerms.querySelector(`[data-term="${CSS.escape(wrongT)}"]`)?.classList.add('wrong');
+        els.matchDefs.querySelector(`[data-term="${CSS.escape(wrongD)}"]`)?.classList.add('wrong');
+        setTimeout(() => {
+          els.matchTerms.querySelectorAll('.wrong').forEach((el) => el.classList.remove('wrong'));
+          els.matchDefs.querySelectorAll('.wrong').forEach((el) => el.classList.remove('wrong'));
+        }, 420);
+      }
+    }
+    renderMatch();
+  }
+
   function setMode(next) {
     mode = next;
     els.modeFlash.className = mode === 'flash' ? 'btn btn-primary' : 'btn btn-secondary';
     els.modeQuiz.className = mode === 'quiz' ? 'btn btn-primary' : 'btn btn-secondary';
+    if (els.modeMatch) els.modeMatch.className = mode === 'match' ? 'btn btn-primary' : 'btn btn-secondary';
     els.flashView.classList.toggle('hidden', mode !== 'flash');
     els.quizView.classList.toggle('hidden', mode !== 'quiz');
+    if (els.matchView) els.matchView.classList.toggle('hidden', mode !== 'match');
     if (mode === 'quiz') startQuiz();
+    else if (mode === 'match') startMatch();
     else renderFlash();
   }
 
@@ -159,8 +288,18 @@ window.AstroModules.quiz = (() => {
     els = {
       modeFlash: document.getElementById('qz-modeFlash'),
       modeQuiz: document.getElementById('qz-modeQuiz'),
+      modeMatch: document.getElementById('qz-modeMatch'),
       flashView: document.getElementById('qz-flashView'),
       quizView: document.getElementById('qz-quizView'),
+      matchView: document.getElementById('qz-matchView'),
+      matchProgress: document.getElementById('qz-matchProgress'),
+      matchMistakes: document.getElementById('qz-matchMistakes'),
+      matchTerms: document.getElementById('qz-matchTerms'),
+      matchDefs: document.getElementById('qz-matchDefs'),
+      matchFeedback: document.getElementById('qz-matchFeedback'),
+      matchRestart: document.getElementById('qz-matchRestart'),
+      matchAstro: document.getElementById('qz-matchAstro'),
+      matchMixed: document.getElementById('qz-matchMixed'),
       flashCounter: document.getElementById('qz-flashCounter'),
       masteredBadge: document.getElementById('qz-masteredBadge'),
       flashCat: document.getElementById('qz-flashCat'),
@@ -184,6 +323,22 @@ window.AstroModules.quiz = (() => {
 
     els.modeFlash.addEventListener('click', () => setMode('flash'));
     els.modeQuiz.addEventListener('click', () => setMode('quiz'));
+    if (els.modeMatch) els.modeMatch.addEventListener('click', () => setMode('match'));
+    if (els.matchRestart) els.matchRestart.addEventListener('click', startMatch);
+    if (els.matchAstro && els.matchMixed) {
+      els.matchAstro.addEventListener('click', () => {
+        matchTopic = 'astronomers';
+        els.matchAstro.classList.add('active-chip');
+        els.matchMixed.classList.remove('active-chip');
+        startMatch();
+      });
+      els.matchMixed.addEventListener('click', () => {
+        matchTopic = 'mixed';
+        els.matchMixed.classList.add('active-chip');
+        els.matchAstro.classList.remove('active-chip');
+        startMatch();
+      });
+    }
 
     document.querySelectorAll('[data-qz-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
