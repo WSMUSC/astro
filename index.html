@@ -233,23 +233,25 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="dy-play" type="button" class="btn btn-primary">Pause</button>
+          <button id="dy-reset" type="button" class="btn btn-secondary">Reset</button>
           <button id="dy-modeDay" type="button" class="btn btn-chip active-chip">Solar vs. Sidereal Day</button>
           <button id="dy-modeMonth" type="button" class="btn btn-chip">Synodic vs. Sidereal Month</button>
           <button data-dy-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
           <button data-dy-cam="top" type="button" class="btn btn-chip">Top-Down</button>
         </div>
         <div class="toolbar-group">
-          <button id="dy-step1" type="button" class="btn btn-mini">1. Start</button>
-          <button id="dy-step2" type="button" class="btn btn-mini">2. Sidereal (23h 56m)</button>
-          <button id="dy-step3" type="button" class="btn btn-mini">3. Solar (24h)</button>
+          <button id="dy-step2" type="button" class="btn btn-mini">Jump: 1st Sidereal</button>
+          <button id="dy-step3" type="button" class="btn btn-mini">Jump: 1st Solar</button>
+          <label class="inline-label">Speed
+            <input id="dy-speed" type="range" min="0.06" max="0.6" step="0.02" value="0.24" style="width: 85px;" />
+          </label>
         </div>
       </div>
 
       <article class="card panel">
         <div id="dy-stageWrap" class="canvas-wrap">
-          <canvas id="dy-stageCanvas" class="draggable" style="height: 420px;"></canvas>
+          <canvas id="dy-stageCanvas" class="draggable" style="height: 430px;"></canvas>
         </div>
-        <input id="dy-slider" type="range" min="0" max="1.65" step="0.01" value="1.05" aria-label="Scrub Solar vs Sidereal timeline" />
         <div id="dy-status" class="quiz-feedback"></div>
       </article>
 
