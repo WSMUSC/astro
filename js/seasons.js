@@ -342,11 +342,16 @@ window.AstroModules.seasons = (() => {
 
     if (focusMode === 'sun') {
       const orbitR = Math.min(w * (compact ? 0.34 : 0.28), h * 0.37, 175);
-      const sunOffX = orbitR * 0.08; // slight Perihelion shift toward Dec/Jan (+X)
+      const eEarth = 0.017; // Real Earth eccentricity (nearly circular — Perihelion Jan 3, Aphelion Jul 4)
+      const orbitB = orbitR * Math.sqrt(1 - eEarth * eEarth);
+      const sunOffX = orbitR * eEarth; // Sun at right focus (Jan Perihelion)
       const sunProj = project(sunOffX, 0, 0, cx, cy);
 
-      const ex = Math.cos(orbitAng) * orbitR;
-      const ey = Math.sin(orbitAng) * orbitR;
+      // Solve Kepler's equation for realistic orbital speed
+      let E = orbitAng;
+      for (let i = 0; i < 4; i++) E = E - (E - eEarth * Math.sin(E) - orbitAng) / (1 - eEarth * Math.cos(E));
+      const ex = Math.cos(E) * orbitR;
+      const ey = Math.sin(E) * orbitB;
       const eProj = project(ex, ey, 0, cx, cy);
 
       const drawOrbit = (inFront) => {
@@ -357,7 +362,7 @@ window.AstroModules.seasons = (() => {
         let drawing = false;
         for (let i = 0; i <= 96; i++) {
           const a = (i / 96) * Math.PI * 2;
-          const p = project(Math.cos(a) * orbitR, Math.sin(a) * orbitR, 0, cx, cy);
+          const p = project(Math.cos(a) * orbitR, Math.sin(a) * orbitB, 0, cx, cy);
           if ((p.depth >= sunProj.depth) === inFront) {
             if (!drawing) { ctx.beginPath(); ctx.moveTo(p.x, p.y); drawing = true; }
             else ctx.lineTo(p.x, p.y);

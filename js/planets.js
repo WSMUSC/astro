@@ -2,15 +2,15 @@ window.AstroModules = window.AstroModules || {};
 
 window.AstroModules.planets = (() => {
   const PLANETS = [
-    { name: 'Mercury', group: 'terrestrial', color: '#94a3b8', size: 14, rOrbit: 0.20, speed: 4.1, au: '0.39 AU', period: '88 d', rot: '59 d', density: '5.4 g/cm³', moons: '0', facts: 'Smallest rocky planet; heavily cratered; biggest temperature range (−173 to 427 °C); almost no atmosphere.' },
-    { name: 'Venus', group: 'terrestrial', color: '#fbbf24', size: 20, rOrbit: 0.29, speed: 2.6, au: '0.72 AU', period: '225 d', rot: '244 d', density: '5.2 g/cm³', moons: '0', facts: '"Earth\'s twin" in size; hottest planet (475 °C) because its thick 97% CO₂ atmosphere traps heat; thick clouds; volcanic plains.' },
-    { name: 'Earth', group: 'terrestrial', color: '#3b82f6', size: 21, rOrbit: 0.39, speed: 1.8, au: '1.00 AU', period: '365.25 d', rot: '23 h 56 m', density: '5.5 g/cm³', moons: '1', facts: 'Liquid water, life, oxygen-rich atmosphere, active volcanism, and one large Moon.' },
-    { name: 'Mars', group: 'terrestrial', color: '#ef4444', size: 17, rOrbit: 0.49, speed: 1.15, au: '1.52 AU', period: '687 d', rot: '24 h 37 m', density: '3.9 g/cm³', moons: '2', facts: 'Red planet; thin CO₂ air; dust storms; polar caps; Olympus Mons (volcano) & Valles Marineris (canyon); stream channels & evaporite minerals show past water.' },
-    { name: 'Jupiter', group: 'jovian', color: '#f97316', size: 34, rOrbit: 0.65, speed: 0.55, au: '5.20 AU', period: '12 y', rot: '9 h 50 m', density: '1.3 g/cm³', moons: '63†', facts: 'Largest planet (2½× mass of all others combined); Great Red Spot storm; thin rings. Moons: Io (volcanoes from tidal flexing), Europa (icy lines), Ganymede (largest moon), Callisto (cratered).' },
-    { name: 'Saturn', group: 'jovian', color: '#eab308', size: 30, rOrbit: 0.78, speed: 0.36, au: '9.54 AU', period: '29.5 y', rot: '10 h 14 m', density: '0.7 g/cm³', moons: '31†', facts: 'Biggest ring system; density less than water (0.7 g/cm³). Largest moon Titan is bigger than Mercury and has a dense atmosphere.' },
-    { name: 'Uranus', group: 'jovian', color: '#38bdf8', size: 25, rOrbit: 0.90, speed: 0.22, au: '19.18 AU', period: '84 y', rot: '17 h 14 m', density: '1.2 g/cm³', moons: '25†', facts: 'Rotates on its side (possibly from a giant impact); faint rings; thick H, He, methane atmosphere.' },
-    { name: 'Neptune', group: 'jovian', color: '#2563eb', size: 25, rOrbit: 1.00, speed: 0.14, au: '30.06 AU', period: '165 y', rot: '16 h 3 m', density: '1.7 g/cm³', moons: '13†', facts: 'Very windy (>1000 km/h); Great Dark Spot. Moon Triton has a retrograde orbit (probably captured) and active volcanism.' },
-    { name: 'Pluto*', group: 'dwarf', color: '#cbd5e1', size: 12, rOrbit: 1.08, speed: 0.10, au: '39.44 AU', period: '248 y', rot: '6.4 d', density: '1.8 g/cm³', moons: '1†', facts: 'Small and icy; sometimes crosses inside Neptune\'s orbit; moon Charon. (*Book counts as 9th planet; since 2006 classified as a dwarf planet.)' }
+    { name: 'Mercury', group: 'terrestrial', color: '#94a3b8', size: 14, rOrbit: 0.19, ecc: 0.206, tilt: 0.12, speed: 4.1, au: '0.39 AU', period: '88 d', rot: '59 d', density: '5.4 g/cm³', moons: '0', facts: 'Smallest rocky planet; heavily cratered; biggest temperature range (−173 to 427 °C); almost no atmosphere.' },
+    { name: 'Venus', group: 'terrestrial', color: '#fbbf24', size: 20, rOrbit: 0.28, ecc: 0.007, tilt: 0.06, speed: 2.6, au: '0.72 AU', period: '225 d', rot: '244 d', density: '5.2 g/cm³', moons: '0', facts: '"Earth\'s twin" in size; hottest planet (475 °C) because its thick 97% CO₂ atmosphere traps heat; thick clouds; volcanic plains.' },
+    { name: 'Earth', group: 'terrestrial', color: '#3b82f6', size: 21, rOrbit: 0.37, ecc: 0.017, tilt: 0.0, speed: 1.8, au: '1.00 AU', period: '365.25 d', rot: '23 h 56 m', density: '5.5 g/cm³', moons: '1', facts: 'Liquid water, life, oxygen-rich atmosphere, active volcanism, and one large Moon.' },
+    { name: 'Mars', group: 'terrestrial', color: '#ef4444', size: 17, rOrbit: 0.47, ecc: 0.093, tilt: 0.03, speed: 1.15, au: '1.52 AU', period: '687 d', rot: '24 h 37 m', density: '3.9 g/cm³', moons: '2', facts: 'Red planet; thin CO₂ air; dust storms; polar caps; Olympus Mons (volcano) & Valles Marineris (canyon); stream channels & evaporite minerals show past water.' },
+    { name: 'Jupiter', group: 'jovian', color: '#f97316', size: 34, rOrbit: 0.62, ecc: 0.049, tilt: 0.02, speed: 0.55, au: '5.20 AU', period: '12 y', rot: '9 h 50 m', density: '1.3 g/cm³', moons: '63†', facts: 'Largest planet (2½× mass of all others combined); Great Red Spot storm; thin rings. Moons: Io (volcanoes from tidal flexing), Europa (icy lines), Ganymede (largest moon), Callisto (cratered).' },
+    { name: 'Saturn', group: 'jovian', color: '#eab308', size: 30, rOrbit: 0.75, ecc: 0.056, tilt: 0.04, speed: 0.36, au: '9.54 AU', period: '29.5 y', rot: '10 h 14 m', density: '0.7 g/cm³', moons: '31†', facts: 'Biggest ring system; density less than water (0.7 g/cm³). Largest moon Titan is bigger than Mercury and has a dense atmosphere.' },
+    { name: 'Uranus', group: 'jovian', color: '#38bdf8', size: 25, rOrbit: 0.87, ecc: 0.046, tilt: 0.01, speed: 0.22, au: '19.18 AU', period: '84 y', rot: '17 h 14 m', density: '1.2 g/cm³', moons: '25†', facts: 'Rotates on its side (possibly from a giant impact); faint rings; thick H, He, methane atmosphere.' },
+    { name: 'Neptune', group: 'jovian', color: '#2563eb', size: 25, rOrbit: 0.98, ecc: 0.009, tilt: 0.03, speed: 0.14, au: '30.06 AU', period: '165 y', rot: '16 h 3 m', density: '1.7 g/cm³', moons: '13†', facts: 'Very windy (>1000 km/h); Great Dark Spot. Moon Triton has a retrograde orbit (probably captured) and active volcanism.' },
+    { name: 'Pluto*', group: 'dwarf', color: '#cbd5e1', size: 12, rOrbit: 1.12, ecc: 0.249, tilt: 0.30, speed: 0.10, au: '39.44 AU', period: '248 y', rot: '6.4 d', density: '1.8 g/cm³', moons: '1†', facts: 'Small and icy; sometimes crosses inside Neptune\'s orbit; moon Charon. (*Book counts as 9th planet; since 2006 classified as a dwarf planet.)' }
   ];
 
   let filter = 'all';
@@ -70,16 +70,25 @@ window.AstroModules.planets = (() => {
     const cy = h * 0.52;
     const maxR = Math.min(w * 0.42, h * 0.44, 240);
 
-    // Draw planet orbits + Asteroid Belt between Mars (0.49) & Jupiter (0.65)
-    PLANETS.slice(0, 8).forEach((p, idx) => {
-      const R = p.rOrbit * maxR;
+    // Helper for realistic elliptical + inclined 3D orbit with Sun at focus (origin)
+    const planetWorldPos = (p, E) => {
+      const a = p.rOrbit * maxR;
+      const b = a * Math.sqrt(1 - p.ecc * p.ecc);
+      const lx = a * (Math.cos(E) - p.ecc); // Perihelion at E = 0 -> a*(1-e)
+      const ly = b * Math.sin(E);
+      return { wx: lx, wy: ly * Math.cos(p.tilt), wz: ly * Math.sin(p.tilt) };
+    };
+
+    // Draw all 9 realistic elliptical orbits (including Pluto crossing inside Neptune's orbit!)
+    PLANETS.forEach((p, idx) => {
       ctx.save();
-      ctx.strokeStyle = idx === selectedIdx ? p.color : (isLight ? 'rgba(30,41,59,0.2)' : 'rgba(148,163,184,0.2)');
+      if (p.group === 'dwarf') ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = idx === selectedIdx ? p.color : (isLight ? 'rgba(30,41,59,0.22)' : 'rgba(148,163,184,0.22)');
       ctx.lineWidth = idx === selectedIdx ? 1.8 : 1;
       ctx.beginPath();
       for (let i = 0; i <= 72; i++) {
-        const a = (i / 72) * Math.PI * 2;
-        const pt = project(Math.cos(a) * R, Math.sin(a) * R, 0, cx, cy);
+        const wpt = planetWorldPos(p, (i / 72) * Math.PI * 2);
+        const pt = project(wpt.wx, wpt.wy, wpt.wz, cx, cy);
         if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
       }
       ctx.stroke();
@@ -126,11 +135,12 @@ window.AstroModules.planets = (() => {
       }
     });
 
-    PLANETS.slice(0, 8).forEach((p, idx) => {
-      const R = p.rOrbit * maxR;
-      const a = simTime * p.speed + idx * 1.1;
-      const pt = project(Math.cos(a) * R, Math.sin(a) * R, 0, cx, cy);
-      const r = (p.group === 'terrestrial' ? 4.5 : (p.name === 'Jupiter' ? 10 : p.name === 'Saturn' ? 8.5 : 7)) * pt.scale;
+    PLANETS.forEach((p, idx) => {
+      const M = (simTime * p.speed + idx * 1.1) % (Math.PI * 2);
+      const E = solveKepler(M, p.ecc);
+      const wpt = planetWorldPos(p, E);
+      const pt = project(wpt.wx, wpt.wy, wpt.wz, cx, cy);
+      const r = (p.group === 'dwarf' ? 3.5 : p.group === 'terrestrial' ? 4.5 : (p.name === 'Jupiter' ? 10 : p.name === 'Saturn' ? 8.5 : 7)) * pt.scale;
       drawables.push({
         depth: pt.depth,
         draw: () => {
@@ -148,7 +158,7 @@ window.AstroModules.planets = (() => {
             ctx.lineWidth = 1.5;
             ctx.beginPath(); ctx.arc(pt.x, pt.y, r + 4, 0, Math.PI * 2); ctx.stroke();
           }
-          if (idx === selectedIdx || p.name === 'Earth' || p.name === 'Jupiter' || p.name === 'Saturn') {
+          if (idx === selectedIdx || p.name === 'Earth' || p.name === 'Jupiter' || p.name === 'Saturn' || p.name === 'Pluto*') {
             ctx.font = '11px system-ui, sans-serif';
             ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
             ctx.textAlign = 'center';

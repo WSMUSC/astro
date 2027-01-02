@@ -265,7 +265,11 @@ window.AstroModules.eclipses = (() => {
     if (focusMode === 'sun') {
       // === MODE A: FULL 3D SUN–EARTH–MOON ORBIT ===
       const earthOrbitR = Math.min(w * (compact ? 0.34 : 0.29), h * 0.37, 175);
+      const eEarth = 0.017; // Real Earth eccentricity
+      const earthOrbitB = earthOrbitR * Math.sqrt(1 - eEarth * eEarth);
       const moonOrbitR = Math.max(36, earthOrbitR * 0.3);
+      const eMoon = 0.055; // Real Moon eccentricity (Perigee vs Apogee!)
+      const moonOrbitB = moonOrbitR * Math.sqrt(1 - eMoon * eMoon);
       const sunR = 22;
       const earthR = 11.5;
       const moonR = 5.5;
@@ -290,16 +294,16 @@ window.AstroModules.eclipses = (() => {
       }
 
       const sunProj = project(0, 0, 0, cx, cy);
-      const ex = Math.cos(st.earthAngle) * earthOrbitR;
-      const ey = Math.sin(st.earthAngle) * earthOrbitR;
+      const ex = (Math.cos(st.earthAngle) - eEarth) * earthOrbitR;
+      const ey = Math.sin(st.earthAngle) * earthOrbitB;
       const eProj = project(ex, ey, 0, cx, cy);
 
-      const mx = ex + Math.cos(st.moonInertial) * moonOrbitR;
-      const my = ey + Math.sin(st.moonInertial) * moonOrbitR * Math.cos(tiltAngle);
-      const mz = Math.sin(st.moonInertial) * moonOrbitR * Math.sin(tiltAngle);
+      const mx = ex + (Math.cos(st.moonInertial) - eMoon) * moonOrbitR;
+      const my = ey + Math.sin(st.moonInertial) * moonOrbitB * Math.cos(tiltAngle);
+      const mz = Math.sin(st.moonInertial) * moonOrbitB * Math.sin(tiltAngle);
       const mProj = project(mx, my, mz, cx, cy);
 
-      // Draw Earth orbit ring split by depth
+      // Draw Earth elliptical orbit ring split by depth
       const drawEarthOrbit = (inFront) => {
         ctx.save();
         ctx.strokeStyle = inFront ? c.orbitFront : c.orbitBack;
@@ -308,7 +312,7 @@ window.AstroModules.eclipses = (() => {
         let drawing = false;
         for (let i = 0; i <= 96; i++) {
           const a = (i / 96) * Math.PI * 2;
-          const p = project(Math.cos(a) * earthOrbitR, Math.sin(a) * earthOrbitR, 0, cx, cy);
+          const p = project((Math.cos(a) - eEarth) * earthOrbitR, Math.sin(a) * earthOrbitB, 0, cx, cy);
           if ((p.depth >= sunProj.depth) === inFront) {
             if (!drawing) { ctx.beginPath(); ctx.moveTo(p.x, p.y); drawing = true; }
             else ctx.lineTo(p.x, p.y);
@@ -492,10 +496,21 @@ window.AstroModules.eclipses = (() => {
       drawShadowCone3D(0, 0, 0, earthR, 1, 0, 0, moonOrbitR * 1.45, earthR * 1.55, c.penumbraFill, cx, cy);
       drawShadowCone3D(0, 0, 0, earthR * 0.96, 1, 0, 0, moonOrbitR * 1.45, earthR * 0.3, c.umbraFill, cx, cy);
 
+      const eMoon = 0.055; // Real Moon eccentricity (Perigee vs Apogee!)
+      const moonOrbitB = moonOrbitR * Math.sqrt(1 - eMoon * eMoon);
       const moonPt = (p) => {
-        const z = tiltEnabled ? Math.sin(st.earthAngle + Math.PI + p) * moonOrbitR * Math.sin(tiltAngle) : 0;
-        return { x: -Math.cos(p) * moonOrbitR, y: -Math.sin(p) * moonOrbitR, z };
+        const z = tiltEnabled ? Math.sin(st.earthAngle + Math.PI + p) * moonOrbitB * Math.sin(tiltAngle) : 0;
+        return { x: -(Math.cos(p) - eMoon) * moonOrbitR, y: -Math.sin(p) * moonOrbitB, z };
       };
+
+      // Subtle Perigee / Apogee markers in Close-Up view
+      const periP = project(-(1 - eMoon) * moonOrbitR, 0, 0, cx, cy);
+      const apoP = project((1 + eMoon) * moonOrbitR, 0, 0, cx, cy);
+      ctx.font = '10.5px system-ui, sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.textAlign = 'center';
+      ctx.fillText('Perigee (e=0.055)', periP.x, periP.y + 20);
+      ctx.fillText('Apogee', apoP.x, apoP.y + 20);
 
       const mW = moonPt(st.phaseRad);
       const mProj = project(mW.x, mW.y, mW.z, cx, cy);

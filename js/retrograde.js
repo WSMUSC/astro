@@ -53,14 +53,27 @@ window.AstroModules.retrograde = (() => {
     return { x: cx + x1 * scale, y: cy - up * scale, depth, scale };
   }
 
-  function drawOrbitRing(radius, cx, cy, color) {
+  function solveKepler(M, ecc) {
+    let E = M;
+    for (let i = 0; i < 6; i++) E = E - (E - ecc * Math.sin(E) - M) / (1 - ecc * Math.cos(E));
+    return E;
+  }
+
+  function ellipsePos(a, ecc, M) {
+    const E = solveKepler(M, ecc);
+    const b = a * Math.sqrt(1 - ecc * ecc);
+    return { x: a * (Math.cos(E) - ecc), y: b * Math.sin(E) };
+  }
+
+  function drawOrbitRing(a, ecc, cx, cy, color) {
+    const b = a * Math.sqrt(1 - ecc * ecc);
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     for (let i = 0; i <= 80; i++) {
-      const a = (i / 80) * Math.PI * 2;
-      const p = project(Math.cos(a) * radius, Math.sin(a) * radius, 0, cx, cy);
+      const E = (i / 80) * Math.PI * 2;
+      const p = project(a * (Math.cos(E) - ecc), b * Math.sin(E), 0, cx, cy);
       if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
@@ -97,23 +110,25 @@ window.AstroModules.retrograde = (() => {
     const boxY = 12;
 
     if (mode === 'mars') {
-      const rEarth = maxR * 0.62;
-      const rMars = maxR;
+      const rEarth = maxR * 0.62, eEarth = 0.017;
+      const rMars = maxR, eMars = 0.093; // Real eccentricities!
       const aEarth = simTime * 1.0;
       const aMars = simTime / 1.88;
 
-      drawOrbitRing(rEarth, cx, cy, 'rgba(59,130,246,0.45)');
-      drawOrbitRing(rMars, cx, cy, 'rgba(239,68,68,0.42)');
+      drawOrbitRing(rEarth, eEarth, cx, cy, 'rgba(59,130,246,0.45)');
+      drawOrbitRing(rMars, eMars, cx, cy, 'rgba(239,68,68,0.42)');
 
-      const ex = Math.cos(aEarth) * rEarth, ey = Math.sin(aEarth) * rEarth;
-      const mx = Math.cos(aMars) * rMars, my = Math.sin(aMars) * rMars;
+      const ePos = ellipsePos(rEarth, eEarth, aEarth);
+      const mPos = ellipsePos(rMars, eMars, aMars);
+      const ex = ePos.x, ey = ePos.y;
+      const mx = mPos.x, my = mPos.y;
       const sightAng = Math.atan2(my - ey, mx - ex);
 
       // Detect retrograde (d(sightAng)/dt < 0 in CCW math coords means moving backwards!)
       const eps = 0.01;
-      const ex2 = Math.cos(aEarth + eps) * rEarth, ey2 = Math.sin(aEarth + eps) * rEarth;
-      const mx2 = Math.cos(aMars + eps / 1.88) * rMars, my2 = Math.sin(aMars + eps / 1.88) * rMars;
-      let dAng = Math.atan2(my2 - ey2, mx2 - ex2) - sightAng;
+      const ePos2 = ellipsePos(rEarth, eEarth, aEarth + eps);
+      const mPos2 = ellipsePos(rMars, eMars, aMars + eps / 1.88);
+      let dAng = Math.atan2(mPos2.y - ePos2.y, mPos2.x - ePos2.x) - sightAng;
       while (dAng > Math.PI) dAng -= Math.PI * 2;
       while (dAng < -Math.PI) dAng += Math.PI * 2;
       const isRetro = dAng < 0;
@@ -205,16 +220,18 @@ window.AstroModules.retrograde = (() => {
       ctx.restore();
     } else {
       // === GALILEO'S PHASES OF VENUS ===
-      const rVenus = maxR * 0.62;
-      const rEarth = maxR;
+      const rVenus = maxR * 0.62, eVenus = 0.007;
+      const rEarth = maxR, eEarth = 0.017;
       const aEarth = simTime * 0.55;
       const aVenus = simTime * (0.55 / 0.615);
 
-      drawOrbitRing(rVenus, cx, cy, 'rgba(251,191,36,0.45)');
-      drawOrbitRing(rEarth, cx, cy, 'rgba(59,130,246,0.45)');
+      drawOrbitRing(rVenus, eVenus, cx, cy, 'rgba(251,191,36,0.45)');
+      drawOrbitRing(rEarth, eEarth, cx, cy, 'rgba(59,130,246,0.45)');
 
-      const ex = Math.cos(aEarth) * rEarth, ey = Math.sin(aEarth) * rEarth;
-      const vx = Math.cos(aVenus) * rVenus, vy = Math.sin(aVenus) * rVenus;
+      const ePos = ellipsePos(rEarth, eEarth, aEarth);
+      const vPos = ellipsePos(rVenus, eVenus, aVenus);
+      const ex = ePos.x, ey = ePos.y;
+      const vx = vPos.x, vy = vPos.y;
       const eP = project(ex, ey, 0, cx, cy);
       const vP = project(vx, vy, 0, cx, cy);
 
