@@ -105,104 +105,50 @@
       <div class="card toolbar">
         <div class="toolbar-group">
           <button id="ec-togglePlay" type="button" class="btn btn-primary">Pause</button>
+          <button id="ec-toggleFocus" type="button" class="btn btn-secondary">Focus: Earth Close-Up</button>
+          <button data-ec-cam="3d" type="button" class="btn btn-chip">3D Angle</button>
+          <button data-ec-cam="top" type="button" class="btn btn-chip">Top-Down</button>
+          <button data-ec-cam="side" type="button" class="btn btn-chip">Side View</button>
           <button id="ec-toggleTilt" type="button" class="btn btn-secondary">Orbit Tilt: 5.14° (Real)</button>
         </div>
         <div class="toolbar-group">
           <span class="preset-label">Scenarios:</span>
-          <button data-ec-preset="solar" type="button" class="btn btn-chip">Solar Eclipse (At Node)</button>
-          <button data-ec-preset="lunar" type="button" class="btn btn-chip">Lunar Eclipse (At Node)</button>
-          <button data-ec-preset="new-miss" type="button" class="btn btn-chip">Normal New Moon (Miss)</button>
-          <button data-ec-preset="full-miss" type="button" class="btn btn-chip">Normal Full Moon (Miss)</button>
+          <button data-ec-preset="solar" type="button" class="btn btn-chip">Solar Eclipse</button>
+          <button data-ec-preset="lunar" type="button" class="btn btn-chip">Lunar Eclipse</button>
+          <button data-ec-preset="new-miss" type="button" class="btn btn-chip">New Moon (Miss)</button>
+          <button data-ec-preset="full-miss" type="button" class="btn btn-chip">Full Moon (Miss)</button>
         </div>
       </div>
 
-      <div class="main-grid">
-        <div class="left-col">
-          <article class="card panel">
-            <div class="panel-head">
-              <div>
-                <h2>3D Side View: Sun, Earth &amp; Moon Orbit</h2>
-                <p class="panel-sub">Earth orbits the Sun while the Moon orbits on its 5.14° tilted plane. Switch to Shadow Close-Up to inspect Umbra &amp; Penumbra.</p>
-              </div>
-              <div class="inline-meta">
-                <button id="ec-toggleSideMode" type="button" class="btn btn-mini">View: Shadow Close-Up</button>
-                <span id="ec-eclipseBadge" class="badge">No Eclipse</span>
-              </div>
-            </div>
-            <div id="ec-sideWrap" class="canvas-wrap">
-              <canvas id="ec-sideCanvas" style="height: 225px;"></canvas>
-            </div>
-          </article>
-
-          <article class="card panel">
-            <div class="panel-head">
-              <div>
-                <h2>Top-Down View: Eclipse Seasons &amp; Line of Nodes</h2>
-                <p class="panel-sub">Drag to scrub orbit. Eclipses only occur twice a year when the gold Line of Nodes points toward the Sun.</p>
-              </div>
-              <span id="ec-seasonBadge" class="mono muted">Eclipse Season</span>
-            </div>
-            <div id="ec-topWrap" class="canvas-wrap">
-              <canvas id="ec-topCanvas" class="draggable" style="height: 235px;"></canvas>
-            </div>
-          </article>
+      <!-- One Big Interactive 3D Eclipses Stage -->
+      <article class="card panel">
+        <div id="ec-stageWrap" class="canvas-wrap">
+          <canvas id="ec-stageCanvas" class="draggable" style="height: 440px;"></canvas>
         </div>
-
-        <aside class="right-col">
-          <article class="card panel sky-panel">
-            <div class="panel-head">
-              <h2>Eclipse View from Earth</h2>
-              <div class="inline-meta">
-                <span id="ec-illumReadout" class="mono muted">0% lit</span>
-                <button id="ec-toggleHemi" type="button" class="btn btn-mini">N. Hem</button>
-              </div>
+        <div class="guide-grid" style="gap: 12px;">
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="ec-lunarSlider">Moon Orbit (Alignment)</label>
+              <span id="ec-lunarDayVal" class="mono muted">Day 0.0 / 29.5</span>
             </div>
-            <div id="ec-skyWrap" class="canvas-wrap">
-              <canvas id="ec-skyCanvas" style="height: 195px;"></canvas>
+            <input id="ec-lunarSlider" type="range" min="0" max="29.53" step="0.05" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="ec-yearSlider">Earth Orbit (Eclipse Seasons)</label>
+              <span id="ec-yearDayVal" class="mono muted">Day 0 / 365</span>
             </div>
-            <div class="phase-info">
-              <div id="ec-phaseTitle" class="phase-title">New Moon</div>
-              <p id="ec-phaseDesc" class="phase-desc"></p>
-              <div class="decoder-grid">
-                <div class="decoder-box">
-                  <span class="decoder-label">Direction</span>
-                  <strong id="ec-waxWaneTag" class="decoder-val">New</strong>
-                  <span id="ec-waxWaneHint" class="decoder-hint">Start of cycle</span>
-                </div>
-                <div class="decoder-box">
-                  <span class="decoder-label">Shape</span>
-                  <strong id="ec-shapeTag" class="decoder-val">Dark (0%)</strong>
-                  <span id="ec-shapeHint" class="decoder-hint">Near side unlit</span>
-                </div>
-              </div>
+            <input id="ec-yearSlider" type="range" min="0" max="365.25" step="0.5" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="ec-speedSlider">Animation Speed</label>
+              <span id="ec-speedVal" class="mono muted">10.0 d/s</span>
             </div>
-          </article>
-
-          <article class="card panel controls-panel">
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="ec-lunarSlider">Moon Orbit (Alignment)</label>
-                <span id="ec-lunarDayVal" class="mono muted">Day 0.0 / 29.5</span>
-              </div>
-              <input id="ec-lunarSlider" type="range" min="0" max="29.53" step="0.05" value="0" />
-            </div>
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="ec-yearSlider">Earth Orbit (Eclipse Seasons)</label>
-                <span id="ec-yearDayVal" class="mono muted">Day 0 / 365</span>
-              </div>
-              <input id="ec-yearSlider" type="range" min="0" max="365.25" step="0.5" value="0" />
-            </div>
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="ec-speedSlider">Animation Speed</label>
-                <span id="ec-speedVal" class="mono muted">10.0 d/s</span>
-              </div>
-              <input id="ec-speedSlider" type="range" min="0.5" max="60" step="0.5" value="10" />
-            </div>
-          </article>
-        </aside>
-      </div>
+            <input id="ec-speedSlider" type="range" min="0.5" max="60" step="0.5" value="10" />
+          </div>
+        </div>
+      </article>
 
       <div class="guide-grid">
         <article class="card guide-card">
