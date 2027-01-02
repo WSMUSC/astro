@@ -14,9 +14,9 @@ window.AstroModules.seasons = (() => {
   let dayOfYear = 172; // June 21 Summer Solstice
   let axialTilt = 23.5;
   let countryIdx = 0; // Thailand by default
-  let earthSpin = 0;  // Smooth continuous spin so the country rides through day & night!
   let playing = true;
   let focusMode = 'sun'; // 'sun' (Full 3D Orbit) | 'earth' (3D Tilted Earth Close-Up)
+  const DAYS_PER_VISUAL_SPIN = 6; // Synchronized time scale (~61 spins/year -> calm spin while Earth visibly orbits)
 
   let camYaw = -0.32;
   let camPitch = 0.44;
@@ -135,6 +135,8 @@ window.AstroModules.seasons = (() => {
     drawLitSphere3D(eProj.x, eProj.y, r, lightVec, c.earthLit, c.earthDark, 'rgba(148,163,184,0.5)');
 
     // Draw tilted Equator ring + spinning longitude lines + selected country latitude & pin!
+    // Derive spin directly from dayOfYear so spin & orbit share ONE synchronized time scale!
+    const earthSpin = (dayOfYear / DAYS_PER_VISUAL_SPIN) * Math.PI * 2;
     const country = COUNTRIES[countryIdx];
     const latRad = (country.lat * Math.PI) / 180;
     const surfacePt = (latR, lon) => {
@@ -454,9 +456,10 @@ window.AstroModules.seasons = (() => {
   }
 
   function tick(dt) {
-    earthSpin = (earthSpin + dt * 1.45) % (Math.PI * 2);
-    if (playing) dayOfYear = (dayOfYear + dt * 18) % 365.25;
-    render();
+    if (playing) {
+      dayOfYear = (dayOfYear + dt * 4.5) % 365.25;
+      render();
+    }
   }
 
   function init() {
