@@ -20,6 +20,20 @@ window.AstroModules.planets = (() => {
   let simTime = 0;
   let playing = true;
 
+  // 110 deterministic 3D rocky asteroids orbiting between Mars (0.47) and Jupiter (0.62)
+  const ASTEROIDS = Array.from({ length: 110 }, (_, i) => {
+    const s1 = Math.sin(i * 19.13) * 43758.5453;
+    const s2 = Math.sin(i * 73.71) * 24634.6345;
+    const s3 = Math.sin(i * 41.29) * 15731.7431;
+    return {
+      rNorm: 0.515 + (s1 - Math.floor(s1)) * 0.065,
+      ang0: (s2 - Math.floor(s2)) * Math.PI * 2,
+      zOff: ((s3 - Math.floor(s3)) - 0.5) * 0.03,
+      speed: 0.72 + (1 - (s1 - Math.floor(s1))) * 0.22,
+      sz: 1.0 + (i % 3) * 0.45
+    };
+  });
+
   // 200 deterministic 3D gas & dust particles for Nebular Theory simulation
   const NEB_PARTICLES = Array.from({ length: 200 }, (_, i) => {
     const s1 = Math.sin(i * 12.9898) * 43758.5453;
@@ -248,6 +262,30 @@ window.AstroModules.planets = (() => {
       ctx.stroke();
       ctx.restore();
     });
+
+    // Draw Asteroid Belt between Mars (0.47) and Jupiter (0.62) + Ceres!
+    ctx.save();
+    ctx.fillStyle = isLight ? 'rgba(100,116,139,0.58)' : 'rgba(148,163,184,0.62)';
+    ASTEROIDS.forEach((ast) => {
+      const a = ast.ang0 + simTime * ast.speed;
+      const R = ast.rNorm * maxR;
+      const pt = project(Math.cos(a) * R, Math.sin(a) * R, ast.zOff * maxR, cx, cy);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, ast.sz * pt.scale, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Largest asteroid: Ceres (orbiting right in the belt)
+    const ceresAng = simTime * 0.82 + 2.2;
+    const ceresR = 0.545 * maxR;
+    const ceresP = project(Math.cos(ceresAng) * ceresR, Math.sin(ceresAng) * ceresR, 0, cx, cy);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(ceresP.x, ceresP.y, 3.2 * ceresP.scale, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '10.5px system-ui, sans-serif';
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.textAlign = 'center';
+    ctx.fillText('Ceres (Asteroid Belt)', ceresP.x, ceresP.y - 7);
+    ctx.restore();
 
     // Halley's Comet stretched & tilted 3D orbit (e = 0.72, tilted 18°!)
     const ce = 0.72;
