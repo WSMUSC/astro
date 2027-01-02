@@ -1,8 +1,20 @@
 window.AstroModules = window.AstroModules || {};
 
 window.AstroModules.seasons = (() => {
+  const COUNTRIES = [
+    { id: 'thailand', name: 'Thailand', lat: 13.7 },
+    { id: 'japan', name: 'Japan', lat: 36.0 },
+    { id: 'usa', name: 'USA', lat: 41.0 },
+    { id: 'uk', name: 'UK', lat: 51.5 },
+    { id: 'norway', name: 'Norway (Arctic)', lat: 69.0 },
+    { id: 'singapore', name: 'Singapore', lat: 1.3 },
+    { id: 'australia', name: 'Australia', lat: -33.9 }
+  ];
+
   let dayOfYear = 172; // June 21 Summer Solstice
   let axialTilt = 23.5;
+  let countryIdx = 0; // Thailand by default
+  let earthSpin = 0;  // Smooth continuous spin so the country rides through day & night!
   let playing = true;
   let focusMode = 'sun'; // 'sun' (Full 3D Orbit) | 'earth' (3D Tilted Earth Close-Up)
 
@@ -122,22 +134,67 @@ window.AstroModules.seasons = (() => {
 
     drawLitSphere3D(eProj.x, eProj.y, r, lightVec, c.earthLit, c.earthDark, 'rgba(148,163,184,0.5)');
 
-    // Draw tilted Equator ring on Earth
+    // Draw tilted Equator ring + spinning longitude lines + selected country latitude & pin!
+    const country = COUNTRIES[countryIdx];
+    const latRad = (country.lat * Math.PI) / 180;
+    const surfacePt = (latR, lon) => {
+      const cLat = Math.cos(latR), sLat = Math.sin(latR);
+      const cLon = Math.cos(lon), sLon = Math.sin(lon);
+      // U = (cosT, 0, -sinT), V = (0, 1, 0), N = (sinT, 0, cosT)
+      const lx = cLat * cLon * Math.cos(tiltRad) + sLat * Math.sin(tiltRad);
+      const ly = cLat * sLon;
+      const lz = -cLat * cLon * Math.sin(tiltRad) + sLat * Math.cos(tiltRad);
+      return { wx: ex + lx * eR, wy: ey + ly * eR, wz: ez + lz * eR };
+    };
+
     if (showDetails) {
       ctx.save();
       ctx.beginPath(); ctx.arc(eProj.x, eProj.y, r, 0, Math.PI * 2); ctx.clip();
+
+      // Rotating faint longitude meridians so Earth's spin is clearly visible
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1;
+      for (let m = 0; m < 6; m++) {
+        const lon = earthSpin + (m * Math.PI) / 3;
+        ctx.beginPath();
+        let started = false;
+        for (let k = 0; k <= 16; k++) {
+          const lt = -Math.PI / 2 + (k / 16) * Math.PI;
+          const sp = surfacePt(lt, lon);
+          const vp = project(sp.wx, sp.wy, sp.wz, cx, cy);
+          if (vp.depth >= eProj.depth - 2) {
+            if (!started) { ctx.moveTo(vp.x, vp.y); started = true; }
+            else ctx.lineTo(vp.x, vp.y);
+          } else started = false;
+        }
+        ctx.stroke();
+      }
+
+      // Equator (yellow dashed)
       ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       let started = false;
       for (let i = 0; i <= 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        // Equator vector perpendicular to (sinT, 0, cosT): u = (cosT, 0, -sinT), v = (0, 1, 0)
-        const vx = ex + (Math.cos(a) * Math.cos(tiltRad)) * eR;
-        const vy = ey + Math.sin(a) * eR;
-        const vz = ez + (-Math.cos(a) * Math.sin(tiltRad)) * eR;
-        const vp = project(vx, vy, vz, cx, cy);
+        const sp = surfacePt(0, (i / 48) * Math.PI * 2);
+        const vp = project(sp.wx, sp.wy, sp.wz, cx, cy);
+        if (vp.depth >= eProj.depth - 2) {
+          if (!started) { ctx.moveTo(vp.x, vp.y); started = true; }
+          else ctx.lineTo(vp.x, vp.y);
+        } else started = false;
+      }
+      ctx.stroke();
+
+      // Country's latitude path (green dashed — shows day vs night arc length!)
+      ctx.strokeStyle = 'rgba(34,197,94,0.75)';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      started = false;
+      for (let i = 0; i <= 48; i++) {
+        const sp = surfacePt(latRad, (i / 48) * Math.PI * 2);
+        const vp = project(sp.wx, sp.wy, sp.wz, cx, cy);
         if (vp.depth >= eProj.depth - 2) {
           if (!started) { ctx.moveTo(vp.x, vp.y); started = true; }
           else ctx.lineTo(vp.x, vp.y);
@@ -147,6 +204,23 @@ window.AstroModules.seasons = (() => {
       ctx.restore();
     }
 
+    // Spinning country marker pin + label!
+    const pinW = surfacePt(latRad, earthSpin);
+    const pinP = project(pinW.wx, pinW.wy, pinW.wz, cx, cy);
+    const pinVisible = pinP.depth >= eProj.depth - 2;
+    ctx.save();
+    ctx.globalAlpha = pinVisible ? 1 : 0.35;
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.arc(pinP.x, pinP.y, (focusMode === 'earth' ? 5.5 : 4.2), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+    if (pinVisible) {
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillStyle = '#22c55e';
+      ctx.textAlign = 'left';
+      ctx.fillText(country.name.split(' ')[0], pinP.x + 8, pinP.y + 4);
+    }
+    ctx.restore();
+
     ctx.font = 'bold 11.5px system-ui, sans-serif';
     ctx.fillStyle = c.axis;
     ctx.textAlign = 'center';
@@ -154,8 +228,9 @@ window.AstroModules.seasons = (() => {
   }
 
   function drawFlashlightInset(c, subSolarLat, w, compact) {
-    const boxW = compact ? 160 : 196;
-    const boxH = compact ? 166 : 182;
+    const country = COUNTRIES[countryIdx];
+    const boxW = compact ? 164 : 204;
+    const boxH = compact ? 168 : 186;
     const boxX = w - boxW - 12;
     const boxY = 12;
 
@@ -165,16 +240,15 @@ window.AstroModules.seasons = (() => {
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
 
-    const noonAltDeg = Math.max(8, Math.min(90, 90 - Math.abs(40 - subSolarLat)));
-    const noonAltRad = (noonAltDeg * Math.PI) / 180;
-    const intensity = Math.sin(noonAltRad);
-    const hrsN = daylightHours(40, subSolarLat);
-    const hrsS = daylightHours(-40, subSolarLat);
+    const noonAltDeg = Math.max(0, Math.min(90, 90 - Math.abs(country.lat - subSolarLat)));
+    const noonAltRad = (Math.max(4, noonAltDeg) * Math.PI) / 180;
+    const intensity = noonAltDeg <= 0 ? 0 : Math.sin(noonAltRad);
+    const hrs = daylightHours(country.lat, subSolarLat);
 
     ctx.font = '600 11.5px system-ui, sans-serif';
     ctx.fillStyle = c.muted;
     ctx.textAlign = 'center';
-    ctx.fillText(`Sunlight at 40° N (${dayToDate(dayOfYear)})`, boxX + boxW / 2, boxY + 18);
+    ctx.fillText(`${country.name} (${dayToDate(dayOfYear)})`, boxX + boxW / 2, boxY + 18);
 
     // Flashlight beam hitting ground inside inset
     const gx = boxX + boxW / 2;
@@ -182,43 +256,60 @@ window.AstroModules.seasons = (() => {
     ctx.fillStyle = c.ground;
     ctx.fillRect(boxX + 16, gy, boxW - 32, 6);
 
-    const beamW = 20;
-    const spread = Math.min(boxW - 40, beamW / Math.sin(noonAltRad));
-    const hs = spread / 2;
-    const bLen = 58;
-    const dx = -Math.cos(noonAltRad) * bLen;
-    const dy = -Math.sin(noonAltRad) * bLen;
+    if (noonAltDeg > 0) {
+      const beamW = 20;
+      const spread = Math.min(boxW - 40, beamW / Math.sin(noonAltRad));
+      const hs = spread / 2;
+      const bLen = 58;
+      const dx = -Math.cos(noonAltRad) * bLen;
+      const dy = -Math.sin(noonAltRad) * bLen;
 
-    ctx.beginPath();
-    ctx.moveTo(gx - hs, gy);
-    ctx.lineTo(gx + hs, gy);
-    ctx.lineTo(gx + hs + dx, gy + dy);
-    ctx.lineTo(gx - hs + dx, gy + dy);
-    ctx.closePath();
-    ctx.fillStyle = `rgba(251,191,36,${(0.18 + intensity * 0.34).toFixed(2)})`;
-    ctx.fill();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx - hs, gy);
+      ctx.lineTo(gx + hs, gy);
+      ctx.lineTo(gx + hs + dx, gy + dy);
+      ctx.lineTo(gx - hs + dx, gy + dy);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(251,191,36,${(0.18 + intensity * 0.34).toFixed(2)})`;
+      ctx.fill();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
 
-    ctx.fillStyle = intensity > 0.78 ? '#ef4444' : intensity > 0.55 ? '#f59e0b' : '#38bdf8';
-    ctx.fillRect(gx - hs, gy, spread, 5);
+      ctx.fillStyle = intensity > 0.78 ? '#ef4444' : intensity > 0.55 ? '#f59e0b' : '#38bdf8';
+      ctx.fillRect(gx - hs, gy, spread, 5);
+    } else {
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('Polar Night (Sun below horizon)', gx, gy - 22);
+    }
+
+    // Local season label for the selected country!
+    let seasonTxt;
+    if (axialTilt < 1) seasonTxt = 'No Seasons (0° Tilt)';
+    else if (Math.abs(country.lat) < 16) seasonTxt = 'Tropical (Warm All Year)';
+    else {
+      const sameHemi = (country.lat > 0 && subSolarLat > axialTilt * 0.45) || (country.lat < 0 && subSolarLat < -axialTilt * 0.45);
+      const oppHemi = (country.lat > 0 && subSolarLat < -axialTilt * 0.45) || (country.lat < 0 && subSolarLat > axialTilt * 0.45);
+      seasonTxt = sameHemi ? (hrs >= 23.5 ? 'Summer (Midnight Sun!)' : 'Summer') : oppHemi ? (hrs <= 0.5 ? 'Winter (Polar Night!)' : 'Winter') : 'Spring / Autumn';
+    }
 
     ctx.font = '700 12px system-ui, sans-serif';
     ctx.fillStyle = c.fg;
-    const seasonTxt = axialTilt < 1 ? 'No Seasons (0° Tilt)' : subSolarLat > axialTilt * 0.55 ? 'N. Summer / S. Winter' : subSolarLat < -axialTilt * 0.55 ? 'N. Winter / S. Summer' : 'Equinox (~12h Day)';
     ctx.fillText(seasonTxt, gx, boxY + 122);
 
     ctx.font = '11.5px ui-monospace, SFMono-Regular, monospace';
     ctx.fillStyle = c.orbitFront;
-    ctx.fillText(`Angle ${noonAltDeg.toFixed(0)}° • ${Math.round(intensity * 100)}% energy`, gx, boxY + 140);
+    ctx.fillText(`Sun Angle ${noonAltDeg.toFixed(0)}° • ${Math.round(intensity * 100)}% energy`, gx, boxY + 140);
 
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = c.muted;
-    ctx.fillText(`Daylight: 40°N ${hrsN.toFixed(1)}h • 40°S ${hrsS.toFixed(1)}h`, gx, boxY + (compact ? 156 : 160));
+    ctx.font = '11.5px system-ui, sans-serif';
+    ctx.fillStyle = '#22c55e';
+    ctx.fillText(`Daylight: ${hrs.toFixed(1)} hours`, gx, boxY + 158);
     const dist = 1.0 - 0.017 * Math.cos(((dayOfYear - 3) / 365.25) * Math.PI * 2);
     if (!compact) {
-      ctx.fillText(`Sun dist: ${dist.toFixed(3)} AU (${dist < 0.992 ? 'Perihelion Jan' : dist > 1.008 ? 'Aphelion Jul' : 'Mid'})`, gx, boxY + 174);
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = c.muted;
+      ctx.fillText(`Sun dist: ${dist.toFixed(3)} AU (${dist < 0.992 ? 'Perihelion Jan' : dist > 1.008 ? 'Aphelion Jul' : 'Mid'})`, gx, boxY + 175);
     }
     ctx.restore();
   }
@@ -363,7 +454,9 @@ window.AstroModules.seasons = (() => {
   }
 
   function tick(dt) {
-    if (playing) { dayOfYear = (dayOfYear + dt * 24) % 365.25; render(); }
+    earthSpin = (earthSpin + dt * 1.45) % (Math.PI * 2);
+    if (playing) dayOfYear = (dayOfYear + dt * 18) % 365.25;
+    render();
   }
 
   function init() {
@@ -372,12 +465,20 @@ window.AstroModules.seasons = (() => {
     els = {
       togglePlay: document.getElementById('se-togglePlay'),
       toggleFocus: document.getElementById('se-toggleFocus'),
+      countrySelect: document.getElementById('se-country'),
       daySlider: document.getElementById('se-daySlider'),
       dayVal: document.getElementById('se-dayVal'),
       tiltSlider: document.getElementById('se-tiltSlider'),
       tiltVal: document.getElementById('se-tiltVal'),
       resetTilt: document.getElementById('se-resetTilt')
     };
+
+    if (els.countrySelect) {
+      els.countrySelect.addEventListener('change', () => {
+        countryIdx = Math.max(0, COUNTRIES.findIndex((c) => c.id === els.countrySelect.value));
+        render();
+      });
+    }
 
     els.togglePlay.addEventListener('click', () => { playing = !playing; els.togglePlay.textContent = playing ? 'Pause' : 'Play'; });
     els.toggleFocus.addEventListener('click', () => {
